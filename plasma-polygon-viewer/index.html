@@ -45,6 +45,9 @@ details{margin-top:6px;font-size:12px;line-height:1.7}summary{cursor:pointer}
 <button data-mode id="splatAdd" aria-pressed="false">加算合成</button>
 <button data-mode id="splatRaw" aria-pressed="false">ソートなし</button>
 <button data-mode id="splat" aria-pressed="false">ソートあり</button>
+<strong>GL_POINTS</strong>
+<button data-mode id="dots" aria-pressed="false">頭＋尾・1px</button>
+<button style="grid-column:span 2" data-mode id="points" aria-pressed="false">頭＋尾・ガウス（ソートなし）</button>
 </div>
 <label class="opacity">面の不透明度 <input id="opacity" type="range" min="0" max="100" value="50" disabled><b id="alpha">—</b></label>
 <select id="count" aria-label="プラズマ数">
@@ -63,7 +66,8 @@ Escで10万組に戻り自動回転を停止。1,000万組を超える設定で�
 左ドラッグで回転、右ドラッグで平行移動、ホイール・ピンチで拡大。直近約1秒の平均FPSとフレーム間隔を表示します。画面の更新頻度やCPU処理も影響します。<br>
 半透明三角錐は両面を合成し、深度テストを無効にします。100%でも不透明モードとは描画順が異なります。ソートありでは視点の回転時に元の組の中心を奥から並べ、複製と各面は個別に並べ替えません。<br>
 自動縮小は10万組を基準に、個数が4倍になると三角錐の各辺、スプラットの頭と尾の間隔と楕円の両軸を半分にします。元のサイズで性能比較する場合はチェックを外してください。<br>
+GL_POINTSは頭と尾を各1点で描きます。1pxは不透明で点のサイズは固定、ガウスは半透明で尾を細長く描きます。両方ともソートなし。自動縮小は点の間隔とガウスの両軸に適用します。点の最大サイズは端末に依存します。<br>
 頭と尾の1組を、三角錐1個または半透明のガウス楕円2枚で描画。楕円の長軸は2点から推定します。ソートなしでは前後の色が逆転する場合があります。加算合成はソートせず光を足すため、密集部は白く飽和します。色は基本色のみ。<a style="color:#66ead7" href="../plasma-spz-viewer/">元の3DGSビューア</a>とは描画処理が異なります。全件を超える分は位置を少しずらした複製で、同じ組の複製はまとめて描画します。
 </details></footer>
-<script src="viewer.js?v=5"></script>
+<script src="viewer.js?v=6"></script>
 </html>
