@@ -72,6 +72,17 @@ let browser;
     const output = path.join(os.tmpdir(), '3dgs-collider-qa');
     fs.mkdirSync(output, { recursive: true });
     await page.screenshot({ path: path.join(output, 'initial-target.png') });
+    await page.click('#controlsToggle');
+    await page.check('#pointsInput');
+    await page.waitForFunction(() => {
+      const { mesh, points, bounds } = viewerQA.state;
+      return !mesh.isVisible && points?.isVisible && points.isReady(true) &&
+        points.getTotalVertices() === bounds.count;
+    });
+    await page.screenshot({ path: path.join(output, 'points.png') });
+    await page.uncheck('#pointsInput');
+    assert.ok(await page.evaluate(() => viewerQA.state.mesh.isVisible && !viewerQA.state.points.isVisible));
+    await page.click('#controlsToggle');
     if (process.argv.includes('--view-only')) {
       const alpha = await page.evaluate(() => viewerQA.camera.alpha);
       assert.ok(Math.abs(alpha - (-1.2 + 120 * Math.PI / 180)) < 1e-8);
@@ -127,7 +138,7 @@ let browser;
     await page.waitForFunction(() => viewerQA.state.balls.length === 50, null, { timeout: 30000 });
     const result = await page.evaluate(() => {
       const sizes = viewerQA.state.balls.map(b => b.mesh.getBoundingInfo().boundingBox.extendSize.x * 2);
-      return { large: sizes.filter(d => d > 0.1).length, small: sizes.filter(d => d < 0.1).length,
+      return { large: sizes.filter(d => d > 0.1).length, small: sizes.filter(d => Math.abs(d - 0.09) < 0.001).length,
         colliders: viewerQA.state.densityBoxes.filter(b => b.aggregate).length };
     });
     assert.equal(result.large, 25);

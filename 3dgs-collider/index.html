@@ -349,6 +349,13 @@
         <input id="solidThresholdInput" type="range" min="50" max="95" value="70">
       </div>
       <div class="row advancedControl">
+        <span>Splat</span>
+        <label class="checkRow">
+          <input id="pointsInput" type="checkbox" role="switch">
+          <span>点群表示</span>
+        </label>
+      </div>
+      <div class="row advancedControl">
         <span>Split</span>
         <label class="checkRow">
           <input id="splitInput" type="checkbox" checked>
@@ -419,6 +426,7 @@
       solidThresholdInput: document.getElementById("solidThresholdInput"),
       solidThresholdValue: document.getElementById("solidThresholdValue"),
       splitInput: document.getElementById("splitInput"),
+      pointsInput: document.getElementById("pointsInput"),
       fitBoxesInput: document.getElementById("fitBoxesInput"),
       pointerXInput: document.getElementById("pointerXInput"),
       pointerXValue: document.getElementById("pointerXValue"),
@@ -703,7 +711,7 @@
 
     const BALL_TYPES = {
       large: { diameter: 0.18, color: new BABYLON.Color3(0.95, 0.72, 0.28) },
-      small: { diameter: 0.06, color: new BABYLON.Color3(0.25, 0.78, 0.95) }
+      small: { diameter: 0.09, color: new BABYLON.Color3(0.25, 0.78, 0.95) }
     };
 
     function spawnBall(position, index, type) {
@@ -1355,6 +1363,55 @@
       return `${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)}m`;
     }
 
+    function updatePointDisplay() {
+      const { mesh, bounds } = state;
+      if (!mesh || !bounds) return;
+      const show = ui.pointsInput.checked;
+      if (show && !state.points) {
+        // Each 32-byte splat stores XYZ at byte 0 and RGBA at byte 24.
+        const floats = new Float32Array(mesh.splatsData);
+        const bytes = new Uint8Array(mesh.splatsData);
+        const positions = new Float32Array(bounds.count * 3);
+        const colors = new Uint8Array(bounds.count * 4);
+        for (let i = 0; i < bounds.count; i++) {
+          for (let c = 0; c < 3; c++) {
+            positions[i * 3 + c] = floats[i * 8 + c];
+            colors[i * 4 + c] = bytes[i * 32 + 24 + c];
+          }
+          colors[i * 4 + 3] = 255;
+        }
+        const points = new BABYLON.Mesh("splatPoints", scene);
+        points.parent = mesh;
+        points.isPickable = false;
+        points.isUnIndexed = true;
+        points.setVerticesData(BABYLON.VertexBuffer.PositionKind, positions);
+        points.setVerticesBuffer(new BABYLON.VertexBuffer(engine, colors,
+          BABYLON.VertexBuffer.ColorKind, false, false, 4, false, 0, 4,
+          BABYLON.VertexBuffer.UNSIGNED_BYTE, true));
+        const material = new BABYLON.ShaderMaterial("pointColors", scene, {
+          vertexSource: `
+            attribute vec3 position;
+            attribute vec4 color;
+            uniform mat4 worldViewProjection;
+            varying vec3 tint;
+            void main() {
+              gl_Position = worldViewProjection * vec4(position, 1.0);
+              gl_PointSize = 2.0;
+              tint = color.rgb;
+            }`,
+          fragmentSource: `
+            precision mediump float;
+            varying vec3 tint;
+            void main() { gl_FragColor = vec4(tint, 1.0); }`
+        }, { attributes: ["position", "color"], uniforms: ["worldViewProjection"] });
+        material.pointsCloud = true;
+        points.material = material;
+        state.points = points;
+      }
+      mesh.isVisible = !show;
+      if (state.points) state.points.isVisible = show;
+    }
+
     function applySplatTransform() {
       if (!state.mesh || !state.bounds) return;
       const size = state.bounds.max.subtract(state.bounds.min);
@@ -1670,6 +1727,7 @@
         clearBalls();
         clearDensityBoxes();
         state.mesh?.dispose(false, true);
+        state.mesh = state.points = state.bounds = null;
         const result = await BABYLON.ImportMeshAsync(source, scene, {
           pluginOptions: { splat: { keepInRam: true } }
         });
@@ -1681,6 +1739,7 @@
         state.baseScale = BABYLON.Scalar.Clamp(8 / Math.max(size.x, size.z, 0.001), 0.25, 4);
         ui.sourceLabel.textContent = sourceName;
         applySplatTransform();
+        updatePointDisplay();
         setInitialDropPosition(sourceName);
         resetCamera();
         updateHud();
@@ -1717,6 +1776,7 @@
       if (state.densityVisible) buildDensityPreview();
     });
 
+    ui.pointsInput.addEventListener("change", updatePointDisplay);
     ui.splitInput.addEventListener("change", () => {
       if (state.densityVisible) buildDensityPreview();
     });
