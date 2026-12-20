@@ -35,11 +35,14 @@ details{margin-top:6px;font-size:12px;line-height:1.7}summary{cursor:pointer}
 <option value="10000">1万個</option><option value="100000" selected>10万個</option><option value="457408">457,408個（全件）</option>
 <option value="1000000">100万個</option><option value="3000000">300万個</option><option value="5000000">500万個</option><option value="10000000">1,000万個</option>
 </select>
+<label><input type="checkbox" id="autoSize" checked> 三角錐を自動縮小 <b id="factor"></b></label>
 <button id="spin" aria-pressed="false">自動回転</button><button id="reset">視点リセット</button>
 </nav>
 <details><summary>測定条件と操作方法</summary>
-ドラッグで回転、ホイール・ピンチで拡大。直近約1秒の平均FPSとフレーム間隔を表示します。画面の更新頻度やCPU処理も影響します。<br>
+左ドラッグで回転、右ドラッグで平行移動、ホイール・ピンチで拡大。直近約1秒の平均FPSとフレーム間隔を表示します。画面の更新頻度やCPU処理も影響します。<br>
+自動縮小は10万組を基準に、個数が4倍になると三角錐の各辺を半分にします。元のサイズで性能比較する場合はチェックを外してください。<br>
 頭と尾の1組を、不透明な三角錐1個または半透明のガウス楕円2枚で描画。楕円の長軸は2点から推定し、組単位で奥から合成します。色は基本色のみ。<a style="color:#66ead7" href="../plasma-spz-viewer/">元の3DGSビューア</a>とは描画処理が異なります。全件を超える分は位置を少しずらした複製で、同じ組の複製はまとめて描画します。
 </details></footer>
-<script src="viewer.js"></script>
+<script src="viewer.js?v=2"></script>
 </html>
+

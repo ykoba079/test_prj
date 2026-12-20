@@ -3,10 +3,15 @@ const $=id=>document.getElementById(id);
 const canvas=$("view"), msg=$("msg"), gl=canvas.getContext("webgl2",{antialias:false});
 const total=457408;
 let n=100000, splat=false, spin=false, yaw=0, pitch=.52, distance=8, dirty=true, start=0, frames=0;
+const target=[0,0,0];
+const sizeFactor=()=>$("autoSize").checked?Math.min(1,Math.sqrt(100000/n)):1;
+const focalY=()=>2.05*Math.min(1.55,canvas.width/renderHeight);
 const vertex=`#version 300 es
 precision highp float;
 uniform highp sampler2D dataTex;
 uniform mat3 camera;
+uniform vec3 target;
+uniform float sizeFactor;
 uniform vec3 lens;
 uniform float tailScale;
 layout(location=0) in uint item;
@@ -25,7 +30,7 @@ void main(){
 #ifdef SPLAT
  bool tip=gl_VertexID>=4;
  color=tip?head:tail;
- p=camera*((tip?b.xyz:a.xyz)+offset)-vec3(0,0,lens.z);
+ p=camera*((tip?b.xyz:a.xyz)+offset-target)-vec3(0,0,lens.z);
  vec3 d=camera*axis;
  vec2 v=d.xy+d.z*p.xy/max(.01,-p.z);
  float r=tip?b.w:a.w;
@@ -38,7 +43,9 @@ void main(){
  vec3 x=normalize(cross(axis,abs(axis.y)<.95?vec3(0,1,0):vec3(1,0,0)));
  float angle=float(gl_VertexID)*2.094395;
  vec3 q=gl_VertexID==3?a.xyz-axis*tailScale:b.xyz+(cos(angle)*x+sin(angle)*cross(axis,x))*b.w*2.4;
- p=camera*(q+offset)-vec3(0,0,lens.z);
+ vec3 center=(a.xyz-axis*tailScale+b.xyz)*.5;
+ q=mix(center,q,sizeFactor);
+ p=camera*(q+offset-target)-vec3(0,0,lens.z);
  color=gl_VertexID==3?tail:head;
  uv=vec2(0);
 #endif
@@ -71,7 +78,7 @@ function program(mode){
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  gl.useProgram(p);
- return {p,...Object.fromEntries(["lens","camera","tailScale"].map(key=>[key,gl.getUniformLocation(p,key)]))};
+ return {p,...Object.fromEntries(["lens","camera","target","sizeFactor","tailScale"].map(key=>[key,gl.getUniformLocation(p,key)]))};
 }
 async function load(){
  const res=await fetch("../models/plasma_sample0926.spz");
@@ -132,7 +139,9 @@ async function main(){
   gl.useProgram(p.p);
   gl.uniformMatrix3fv(p.camera,false,[c,-s*v,s*u,0,u,v,-s,-c*v,c*u]);
   const aspect=canvas.width/renderHeight;
-  gl.uniform3f(p.lens,2.05/Math.max(1,aspect/1.55),2.05*Math.min(1.55,aspect),distance);
+  gl.uniform3f(p.lens,2.05/Math.max(1,aspect/1.55),focalY(),distance);
+  gl.uniform3fv(p.target,target);
+  if(!splat)gl.uniform1f(p.sizeFactor,sizeFactor());
   gl.uniform1f(p.tailScale,tailScale);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(splat){gl.enable(gl.BLEND);gl.disable(gl.DEPTH_TEST)}
@@ -175,6 +184,8 @@ function update(){
  $("poly").ariaPressed=String(!splat);
  $("splat").ariaPressed=String(splat);
  $("spin").ariaPressed=String(spin);
+ $("autoSize").disabled=splat;
+ $("factor").textContent=splat?"—":Math.round(sizeFactor()*100)+"%";
  $("info").textContent=n.toLocaleString()+" 組"+(n>total?"（複製含む）":"")+" · "+(splat?(2*n).toLocaleString()+" スプラット":n.toLocaleString()+" 三角錐")+" · "+(4*n).toLocaleString()+" 三角形";
 }
 let renderHeight;
@@ -193,7 +204,8 @@ document.querySelector("details").ontoggle=resize;
 $("poly").onclick=()=>{splat=false;update()};
 $("splat").onclick=()=>{splat=true;update()};
 $("spin").onclick=()=>{spin=!spin;update()};
-$("reset").onclick=()=>{yaw=0;pitch=.52;distance=8;spin=false;update()};
+$("autoSize").onchange=update;
+$("reset").onclick=()=>{target.fill(0);yaw=0;pitch=.52;distance=8;spin=false;update()};
 $("count").onchange=e=>{
  const next=Number(e.target.value);
  if(next>=3000000&&next>n&&!confirm("高負荷のため端末によっては画面が停止します。続けますか？")){
@@ -205,6 +217,7 @@ const pointers=new Map();
 const gap=()=>{const [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1};
 function zoom(f){distance=Math.max(.3,Math.min(40,distance*f))}
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))};
+canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
 canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
 canvas.onpointermove=e=>{
@@ -213,6 +226,15 @@ canvas.onpointermove=e=>{
  const before=pointers.size===2?gap():0;
  pointers.set(e.pointerId,e);
  if(before)zoom(before/gap());
+ else if(e.buttons&2){
+  // Convert screen displacement to world space at the orbit target.
+  const unit=2*distance/(renderHeight*focalY());
+  const dx=(old.clientX-e.clientX)*unit, dy=(e.clientY-old.clientY)*unit;
+  const c=Math.cos(yaw),s=Math.sin(yaw),v=Math.sin(pitch);
+  target[0]+=c*dx-s*v*dy;
+  target[1]+=Math.cos(pitch)*dy;
+  target[2]-=s*dx+c*v*dy;
+ }
  else{
   yaw-=(e.clientX-old.clientX)*.007;
   pitch=Math.max(-1.56,Math.min(1.56,pitch+(e.clientY-old.clientY)*.007));
@@ -221,5 +243,6 @@ canvas.onpointermove=e=>{
 };
 canvas.onwebglcontextlost=()=>{msg.hidden=false;msg.textContent="GPU接続が切れました。再読み込みして個数を減らしてください。"};
 main().catch(error=>{msg.hidden=false;msg.textContent="読み込み失敗　"+error.message+"（HTTPサーバー経由で開いてください）"});
+
 
 
