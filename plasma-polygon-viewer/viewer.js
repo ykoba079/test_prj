@@ -2,7 +2,8 @@
 const $=id=>document.getElementById(id);
 const canvas=$("view"), msg=$("msg"), gl=canvas.getContext("webgl2",{antialias:false});
 const total=457408;
-let n=100000, splat=false, spin=false, yaw=0, pitch=.52, distance=8, dirty=true, start=0, frames=0;
+let n=100000, mode="poly", spin=false, yaw=0, pitch=.52, distance=8, dirty=true, start=0, frames=0;
+const needsSort=()=>mode==="sorted"||mode==="splat";
 const target=[0,0,0];
 const sizeFactor=()=>$("autoSize").checked?Math.min(1,Math.sqrt(100000/n)):1;
 const focalY=()=>2.05*Math.min(1.55,canvas.width/renderHeight);
@@ -56,6 +57,7 @@ const fragment=`#version 300 es
 precision highp float;
 in vec4 color;
 in vec2 uv;
+uniform float opacity;
 out vec4 pixel;
 void main(){
 #ifdef SPLAT
@@ -63,7 +65,7 @@ void main(){
  if(r>9.) discard;
  pixel=vec4(color.rgb,color.a*exp(-.5*r));
 #else
- pixel=vec4(color.rgb,1.);
+ pixel=vec4(color.rgb,opacity);
 #endif
 }`;
 function program(mode){
@@ -78,7 +80,7 @@ function program(mode){
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  gl.useProgram(p);
- return {p,...Object.fromEntries(["lens","camera","target","sizeFactor","tailScale"].map(key=>[key,gl.getUniformLocation(p,key)]))};
+ return {p,...Object.fromEntries(["lens","camera","opacity","target","sizeFactor","tailScale"].map(key=>[key,gl.getUniformLocation(p,key)]))};
 }
 async function load(){
  const res=await fetch("../models/plasma_sample0926.spz");
@@ -132,23 +134,27 @@ async function main(){
  }
  let last=0, expanded;
  function draw(time){
-  if(spin){yaw+=Math.min(100,time-last)*.0003;if(splat)dirty=true}
+  if(spin){yaw+=Math.min(100,time-last)*.0003;if(needsSort())dirty=true}
   last=time;
   const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.cos(pitch),v=Math.sin(pitch);
+  const splat=mode==="splat";
   const p=programs[+splat];
   gl.useProgram(p.p);
   gl.uniformMatrix3fv(p.camera,false,[c,-s*v,s*u,0,u,v,-s,-c*v,c*u]);
   const aspect=canvas.width/renderHeight;
   gl.uniform3f(p.lens,2.05/Math.max(1,aspect/1.55),focalY(),distance);
   gl.uniform3fv(p.target,target);
-  if(!splat)gl.uniform1f(p.sizeFactor,sizeFactor());
+  if(!splat){
+   gl.uniform1f(p.sizeFactor,sizeFactor());
+   gl.uniform1f(p.opacity,mode==="poly"?1:Number($("opacity").value)/100);
+  }
   gl.uniform1f(p.tailScale,tailScale);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  if(splat){gl.enable(gl.BLEND);gl.disable(gl.DEPTH_TEST)}
+  if(mode!=="poly"){gl.enable(gl.BLEND);gl.disable(gl.DEPTH_TEST)}
   else{gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}
   const size=Math.min(n,total);
   if(dirty){
-   if(splat)sort(size,s*u,v,c*u);
+   if(needsSort())sort(size,s*u,v,c*u);
    else for(let i=0;i<size;i++)order[i]=i;
    if(expanded?.length!==n){
     expanded=new Uint32Array(n);
@@ -181,8 +187,10 @@ async function main(){
 function update(){
  dirty=true;start=0;
  $("ms").textContent=$("fps").textContent="—";
- $("poly").ariaPressed=String(!splat);
- $("splat").ariaPressed=String(splat);
+ const splat=mode==="splat";
+ for(const button of document.querySelectorAll("[data-mode]"))button.ariaPressed=String(button.id===mode);
+ $("opacity").disabled=splat||mode==="poly";
+ $("alpha").textContent=$("opacity").disabled?"—":$("opacity").value+"%";
  $("spin").ariaPressed=String(spin);
  $("autoSize").disabled=splat;
  $("factor").textContent=splat?"—":Math.round(sizeFactor()*100)+"%";
@@ -201,8 +209,13 @@ function resize(){
 }
 window.onresize=resize;
 document.querySelector("details").ontoggle=resize;
-$("poly").onclick=()=>{splat=false;update()};
-$("splat").onclick=()=>{splat=true;update()};
+for(const button of document.querySelectorAll("[data-mode]")){
+ button.onclick=()=>{mode=button.id;update()};
+}
+$("opacity").oninput=()=>{
+ $("alpha").textContent=$("opacity").value+"%";
+ start=0;
+};
 $("spin").onclick=()=>{spin=!spin;update()};
 $("autoSize").onchange=update;
 $("reset").onclick=()=>{target.fill(0);yaw=0;pitch=.52;distance=8;spin=false;update()};
@@ -238,11 +251,8 @@ canvas.onpointermove=e=>{
  else{
   yaw-=(e.clientX-old.clientX)*.007;
   pitch=Math.max(-1.56,Math.min(1.56,pitch+(e.clientY-old.clientY)*.007));
-  if(splat)dirty=true;
+  if(needsSort())dirty=true;
  }
 };
 canvas.onwebglcontextlost=()=>{msg.hidden=false;msg.textContent="GPU接続が切れました。再読み込みして個数を減らしてください。"};
 main().catch(error=>{msg.hidden=false;msg.textContent="読み込み失敗　"+error.message+"（HTTPサーバー経由で開いてください）"});
-
-
-
