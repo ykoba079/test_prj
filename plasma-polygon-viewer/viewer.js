@@ -16,6 +16,7 @@ uniform vec3 target;
 uniform float sizeFactor;
 uniform vec3 lens;
 uniform float tailScale;
+uniform int batch;
 layout(location=0) in uint item;
 out vec4 color;
 out vec2 uv;
@@ -25,7 +26,7 @@ void main(){
  ivec2 t=ivec2(i%2048,i/2048);
  vec4 a=texelFetch(dataTex,t,0), b=texelFetch(dataTex,t+ivec2(1,0),0);
  vec4 tail=texelFetch(dataTex,t+ivec2(2,0),0), head=texelFetch(dataTex,t+ivec2(3,0),0);
- float k=float(item>>19u);
+ float k=float(int(item>>19u)*batch+gl_InstanceID%batch);
  vec3 offset=vec3(sin(k*2.4),cos(k*2.4),sin(k*4.1))*.012*sqrt(k);
  vec3 axis=normalize(b.xyz-a.xyz+vec3(1e-9));
  vec3 p;
@@ -82,7 +83,7 @@ function program(mode){
  gl.linkProgram(p);
  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
  gl.useProgram(p);
- return {p,...Object.fromEntries(["lens","camera","opacity","target","sizeFactor","tailScale"].map(key=>[key,gl.getUniformLocation(p,key)]))};
+ return {p,...Object.fromEntries(["lens","camera","batch","opacity","target","sizeFactor","tailScale"].map(key=>[key,gl.getUniformLocation(p,key)]))};
 }
 async function load(){
  const res=await fetch("../models/plasma_sample0926.spz");
@@ -158,23 +159,27 @@ async function main(){
    gl.blendFuncSeparate(gl.SRC_ALPHA,mode==="splatAdd"?gl.ONE:gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   }
   else{gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}
-  const size=Math.min(n,total);
+  // Keep at most 10M order entries. Each entry draws consecutive copies.
+  const batch=Math.ceil(n/10000000);
+  const entries=n/batch;
+  const size=Math.min(entries,total);
+  gl.uniform1i(p.batch,batch);
   if(dirty){
    if(needsSort())sort(size,s*u,v,c*u);
    else for(let i=0;i<size;i++)order[i]=i;
-   if(expanded?.length!==n){
-    expanded=new Uint32Array(n);
-    gl.bufferData(gl.ARRAY_BUFFER,n*4,gl.DYNAMIC_DRAW);
+   if(expanded?.length!==entries){
+    expanded=new Uint32Array(entries);
+    gl.bufferData(gl.ARRAY_BUFFER,entries*4,gl.DYNAMIC_DRAW);
    }
    let pos=0;
    for(let i=0;i<size;i++){
     const id=order[i];
-    for(let j=id,k=0;j<n;j+=total,k++)expanded[pos++]=id|(k<<19);
+    for(let j=id,k=0;j<entries;j+=total,k++)expanded[pos++]=id|(k<<19);
    }
    gl.bufferSubData(gl.ARRAY_BUFFER,0,expanded);
    dirty=false;
   }
-  gl.vertexAttribDivisor(0,1);
+  gl.vertexAttribDivisor(0,batch);
   gl.drawElementsInstanced(gl.TRIANGLES,12,gl.UNSIGNED_BYTE,splat?0:12,n);
   if(!start){start=time;frames=0}
   else if(++frames && time-start>=1000){
@@ -199,7 +204,7 @@ function update(){
  $("alpha").textContent=$("opacity").disabled?"—":$("opacity").value+"%";
  $("spin").ariaPressed=String(spin);
 
- $("factor").textContent=Math.round(sizeFactor()*100)+"%";
+ $("factor").textContent=+(sizeFactor()*100).toFixed(1)+"%";
  $("info").textContent=n.toLocaleString()+" 組"+(n>total?"（複製含む）":"")+" · "+(splat?(2*n).toLocaleString()+" スプラット":n.toLocaleString()+" 三角錐")+" · "+(4*n).toLocaleString()+" 三角形";
 }
 let renderHeight;
@@ -227,11 +232,19 @@ $("autoSize").onchange=update;
 $("reset").onclick=()=>{target.fill(0);yaw=0;pitch=.52;distance=8;spin=false;update()};
 $("count").onchange=e=>{
  const next=Number(e.target.value);
- if(next>=3000000&&next>n&&!confirm("高負荷のため端末によっては画面が停止します。続けますか？")){
+ if(next>=3000000&&next>n&&!confirm(next.toLocaleString()+"組（"+(4*next).toLocaleString()+"三角形）を描画します。高負荷で画面が停止する可能性があります。続けますか？")){
   e.target.value=n;return;
  }
  n=next;update();
 };
+window.addEventListener("keydown",e=>{
+ if(e.key==="Escape"){
+  spin=false;
+  n=100000;
+  $("count").value=String(n);
+  update();
+ }
+});
 const pointers=new Map();
 const gap=()=>{const [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1};
 function zoom(f){distance=Math.max(.3,Math.min(40,distance*f))}
