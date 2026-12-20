@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const canvas=$("view"), msg=$("msg"), gl=canvas.getContext("webgl2",{antialias:false});
 const total=457408;
 let n=100000, mode="poly", spin=false, yaw=0, pitch=.52, distance=8, dirty=true, start=0, frames=0;
+const isSplat=()=>mode.startsWith("splat");
 const needsSort=()=>mode==="sorted"||mode==="splat";
 const target=[0,0,0];
 const sizeFactor=()=>$("autoSize").checked?Math.min(1,Math.sqrt(100000/n)):1;
@@ -31,7 +32,8 @@ void main(){
 #ifdef SPLAT
  bool tip=gl_VertexID>=4;
  color=tip?head:tail;
- p=camera*((tip?b.xyz:a.xyz)+offset-target)-vec3(0,0,lens.z);
+ vec3 center=(a.xyz+b.xyz)*.5;
+ p=camera*(mix(center,tip?b.xyz:a.xyz,sizeFactor)+offset-target)-vec3(0,0,lens.z);
  vec3 d=camera*axis;
  vec2 v=d.xy+d.z*p.xy/max(.01,-p.z);
  float r=tip?b.w:a.w;
@@ -39,7 +41,7 @@ void main(){
  vec2 u=normalize(v+vec2(1e-9));
  int j=gl_VertexID%4;
  uv=vec2(j==0||j==3?-3.:3.,j<2?-3.:3.);
- p.xy+=u*h*uv.x+vec2(-u.y,u.x)*r*uv.y;
+ p.xy+=sizeFactor*(u*h*uv.x+vec2(-u.y,u.x)*r*uv.y);
 #else
  vec3 x=normalize(cross(axis,abs(axis.y)<.95?vec3(0,1,0):vec3(1,0,0)));
  float angle=float(gl_VertexID)*2.094395;
@@ -119,7 +121,7 @@ async function main(){
  gl.bufferData(gl.ARRAY_BUFFER,total*4,gl.DYNAMIC_DRAW);
  gl.enableVertexAttribArray(0);
  gl.vertexAttribIPointer(0,1,gl.UNSIGNED_INT,0,0);
- gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+
  const order=new Uint32Array(total), depth=new Uint16Array(total), bins=new Uint32Array(65536);
  function sort(size,x,y,z){
   bins.fill(0);
@@ -137,20 +139,24 @@ async function main(){
   if(spin){yaw+=Math.min(100,time-last)*.0003;if(needsSort())dirty=true}
   last=time;
   const c=Math.cos(yaw),s=Math.sin(yaw),u=Math.cos(pitch),v=Math.sin(pitch);
-  const splat=mode==="splat";
+  const splat=isSplat();
   const p=programs[+splat];
   gl.useProgram(p.p);
   gl.uniformMatrix3fv(p.camera,false,[c,-s*v,s*u,0,u,v,-s,-c*v,c*u]);
   const aspect=canvas.width/renderHeight;
   gl.uniform3f(p.lens,2.05/Math.max(1,aspect/1.55),focalY(),distance);
   gl.uniform3fv(p.target,target);
+  gl.uniform1f(p.sizeFactor,sizeFactor());
   if(!splat){
-   gl.uniform1f(p.sizeFactor,sizeFactor());
    gl.uniform1f(p.opacity,mode==="poly"?1:Number($("opacity").value)/100);
   }
   gl.uniform1f(p.tailScale,tailScale);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  if(mode!=="poly"){gl.enable(gl.BLEND);gl.disable(gl.DEPTH_TEST)}
+  if(mode!=="poly"){
+   gl.enable(gl.BLEND);
+   gl.disable(gl.DEPTH_TEST);
+   gl.blendFuncSeparate(gl.SRC_ALPHA,mode==="splatAdd"?gl.ONE:gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  }
   else{gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}
   const size=Math.min(n,total);
   if(dirty){
@@ -187,13 +193,13 @@ async function main(){
 function update(){
  dirty=true;start=0;
  $("ms").textContent=$("fps").textContent="—";
- const splat=mode==="splat";
+ const splat=isSplat();
  for(const button of document.querySelectorAll("[data-mode]"))button.ariaPressed=String(button.id===mode);
  $("opacity").disabled=splat||mode==="poly";
  $("alpha").textContent=$("opacity").disabled?"—":$("opacity").value+"%";
  $("spin").ariaPressed=String(spin);
- $("autoSize").disabled=splat;
- $("factor").textContent=splat?"—":Math.round(sizeFactor()*100)+"%";
+
+ $("factor").textContent=Math.round(sizeFactor()*100)+"%";
  $("info").textContent=n.toLocaleString()+" 組"+(n>total?"（複製含む）":"")+" · "+(splat?(2*n).toLocaleString()+" スプラット":n.toLocaleString()+" 三角錐")+" · "+(4*n).toLocaleString()+" 三角形";
 }
 let renderHeight;
