@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Office Map V3.3</title>
+<style>
+:root{--ink:#203532;--muted:#627671;--line:#d9e4df;--green:#087f75;--red:#c83d34;--amber:#9a6500;--bg:#eef3f0}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid var(--line);background:white;border-radius:5px;padding:6px 9px}button{cursor:pointer}button:hover{border-color:var(--green)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #32a99b;outline-offset:2px}button.active{background:#195c53;color:white;border-color:#195c53}button:disabled{opacity:.5;cursor:default}p{margin:4px 0}h2{font-size:17px;margin:0}h3{font-size:13px;margin:0 0 8px}.muted,small{color:var(--muted)}.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) 7px minmax(160px,var(--detail,30%)) auto;gap:0;padding:7px}.summary{display:flex;align-items:center;gap:8px;padding:0 0 6px;flex-wrap:wrap}.summary button{margin-left:auto}.stat{background:white;padding:5px 10px;border:1px solid var(--line);border-radius:6px;white-space:nowrap}.stat b{font-size:15px}.alert{color:var(--red);font-weight:600}.warning{color:var(--amber)}.top{display:grid;grid-template-columns:minmax(0,1fr) 7px minmax(260px,var(--list,28%));min-height:0}.panel{background:white;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:0;min-width:0}.mapPanel{display:flex;flex-direction:column}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:7px;border-bottom:1px solid var(--line)}#layers{display:contents}.stage{position:relative;flex:1;min-height:0;background:#edf3ef}#map{display:block;width:100%;height:100%;touch-action:none;outline:none}.legend{position:absolute;bottom:7px;left:7px;display:flex;flex-wrap:wrap;gap:4px 11px;background:#fffffff0;border:1px solid var(--line);padding:5px 8px;border-radius:5px;pointer-events:none;max-width:calc(100% - 14px);font-size:11px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.mapnote{font-size:11px;color:var(--muted);padding:4px 8px;white-space:normal}.split{touch-action:none;position:relative;cursor:row-resize}.split.vertical{cursor:col-resize}.split:after{content:"";position:absolute;background:#aabdb6;border-radius:2px;width:35px;height:3px;left:calc(50% - 17px);top:2px}.split.vertical:after{height:35px;width:3px;left:2px;top:calc(50% - 17px)}.listPanel{display:flex;flex-direction:column}.listhead{padding:8px;display:grid;gap:6px;border-bottom:1px solid var(--line)}.listhead input{width:100%;min-width:0}.filters{display:flex;gap:5px;flex-wrap:wrap}.filters select{flex:1;min-width:95px}.listbody{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}.item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e8eeeb;border-radius:0;padding:8px 10px;background:white}.item:hover{background:#f0f7f4}.item.selected{background:#d8eee7;box-shadow:inset 3px 0 #087f75}.itemtop{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.itemtop strong{margin-right:auto}.item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.badge{display:inline-block;padding:2px 5px;border-radius:4px;font-size:11px;background:#e4f0ec;color:#24665b;white-space:nowrap}.badge.red{background:#fde8e4;color:#a52b22}.badge.amber{background:#fff1c8;color:#805600}.badge.gray{background:#e9edeb;color:#63716d}.detail{display:flex;flex-direction:column}.detailhead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--line)}.detailhead button{margin-left:auto}.detailbody{padding:10px 12px;overflow:auto;min-height:0;flex:1;display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.2fr) minmax(250px,1.5fr);gap:15px;align-content:start}.section{min-width:0}.section+.section{border-left:1px solid var(--line);padding-left:14px}dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 9px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}.route{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:5px 0}.linkbtn{padding:2px 5px;font-size:12px;color:#087066}.loadrow{margin:5px 0 9px}.loadlabel{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}.bar{height:7px;background:#e5ebe8;overflow:hidden;border-radius:6px;margin-top:4px}.bar i{display:block;height:100%;background:#278b72}.bar i.warn{background:#d29a24}.bar i.bad{background:#dc4b42}.trial{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.trial select{max-width:100%}.note{color:var(--muted);font-size:11px;margin-top:6px}.footer{font-size:10px;color:var(--muted);padding:4px 2px 0}.empty{padding:15px;color:var(--muted)}.miniList{display:flex;gap:4px;flex-wrap:wrap}.detailbody table{width:100%;border-collapse:collapse;font-size:12px}.detailbody td,.detailbody th{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left}.detailbody th{color:var(--muted)}.detailbody td:last-child{text-align:right}.detailbody .loadtable{max-height:160px;overflow:auto}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr) 7px minmax(220px,var(--list,32%))}.detailbody{grid-template-columns:1fr 1fr}.section:nth-child(3){grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:8px}}
+@media(max-width:650px){.app{height:auto;min-height:100dvh;display:flex;flex-direction:column;gap:6px}.summary button{margin-left:0}.top{display:flex;flex-direction:column;gap:6px}.mapPanel{height:55dvh;min-height:340px}.listPanel{height:270px}.detail{min-height:200px}.detailbody{display:block}.section+.section{border-left:0;border-top:1px solid var(--line);padding:9px 0;margin-top:9px}.split{display:none}.summary{gap:4px}.stat{padding:4px 6px}}
+.toolbar{padding:5px;gap:4px}.toolbar button,.toolbar select{font-size:12px;padding:5px 7px}.toolbar label{display:flex;align-items:center;gap:4px}.toolbar input[type=range]{width:clamp(82px,10vw,180px);padding:0;accent-color:#087f75}.toolbar output{min-width:36px;font-variant-numeric:tabular-nums}.branch{margin:4px 0 4px 9px;padding-left:7px;border-left:2px solid #bfdbd3}.toolbar details[open]{width:100%}.toolbar summary{cursor:pointer;color:#12645a}.opts{display:flex;gap:6px;flex-wrap:wrap;padding:4px}.quick{color:#9f481b}.summary{gap:4px}.summary button{margin-left:0}.summary #recover{margin-left:auto}.mapPanel .legend{font-size:10px}.toolbar select{max-width:145px}
+</style>
+<script src="./lhd-demo2026/vendor/babylon.js"></script><script src="./lhd-demo2026/vendor/babylonjs.loaders.min.js"></script>
+<script>window.OFFICE_LAYOUT={"desk":[{"id":"あ19","x":122.4,"y":0,"z":10.5,"rt":3.14159},{"id":"あ18","x":122.4,"y":0,"z":12.5,"rt":3.14159},{"id":"あ17","x":122.4,"y":0,"z":14.5,"rt":3.14159},{"id":"あ16","x":122.4,"y":0,"z":16.5,"rt":3.14159},{"id":"あ15","x":122.4,"y":0,"z":18.5,"rt":3.14159},{"id":"あ14","x":122.4,"y":0,"z":20.5,"rt":3.14159},{"id":"あ13","x":122.4,"y":0,"z":24.5,"rt":3.14159},{"id":"あ12","x":122.4,"y":0,"z":26.5,"rt":3.14159},{"id":"あ11","x":122.4,"y":0,"z":28.5,"rt":3.14159},{"id":"あ28","x":120.9,"y":0,"z":10.5,"rt":0},{"id":"あ27","x":120.9,"y":0,"z":12.5,"rt":0},{"id":"あ26","x":120.9,"y":0,"z":14.5,"rt":0},{"id":"あ25","x":120.9,"y":0,"z":16.5,"rt":0},{"id":"あ24","x":120.9,"y":0,"z":18.5,"rt":0},{"id":"あ23","x":120.9,"y":0,"z":20.5,"rt":0},{"id":"あ22","x":120.9,"y":0,"z":24.5,"rt":0},{"id":"あ21","x":120.9,"y":0,"z":26.5,"rt":0},{"id":"あ20","x":120.9,"y":0,"z":28.5,"rt":0},{"id":"い10","x":115.9,"y":0,"z":10.5,"rt":3.14159},{"id":"い09","x":115.9,"y":0,"z":12.5,"rt":3.14159},{"id":"い08","x":115.9,"y":0,"z":14.5,"rt":3.14159},{"id":"い07","x":115.9,"y":0,"z":16.5,"rt":3.14159},{"id":"い06","x":115.9,"y":0,"z":18.5,"rt":3.14159},{"id":"い05","x":115.9,"y":0,"z":20.5,"rt":3.14159},{"id":"い04","x":115.9,"y":0,"z":22.5,"rt":3.14159},{"id":"い03","x":115.9,"y":0,"z":24.5,"rt":3.14159},{"id":"い02","x":115.9,"y":0,"z":26.5,"rt":3.14159},{"id":"い01","x":115.9,"y":0,"z":28.5,"rt":3.14159},{"id":"い20","x":114.4,"y":0,"z":10.5,"rt":0},{"id":"い19","x":114.4,"y":0,"z":12.5,"rt":0},{"id":"い18","x":114.4,"y":0,"z":14.5,"rt":0},{"id":"い17","x":114.4,"y":0,"z":16.5,"rt":0},{"id":"い16","x":114.4,"y":0,"z":18.5,"rt":0},{"id":"い15","x":114.4,"y":0,"z":20.5,"rt":0},{"id":"い14","x":114.4,"y":0,"z":22.5,"rt":0},{"id":"い13","x":114.4,"y":0,"z":24.5,"rt":0},{"id":"い12","x":114.4,"y":0,"z":26.5,"rt":0},{"id":"い11","x":114.4,"y":0,"z":28.5,"rt":0},{"id":"う09","x":109.4,"y":0,"z":10.5,"rt":3.14159},{"id":"う08","x":109.4,"y":0,"z":12.5,"rt":3.14159},{"id":"う07","x":109.4,"y":0,"z":14.5,"rt":3.14159},{"id":"う06","x":109.4,"y":0,"z":16.5,"rt":3.14159},{"id":"う05","x":109.4,"y":0,"z":18.5,"rt":3.14159},{"id":"う04","x":109.4,"y":0,"z":20.5,"rt":3.14159},{"id":"う03","x":109.4,"y":0,"z":24.5,"rt":3.14159},{"id":"う02","x":109.4,"y":0,"z":26.5,"rt":3.14159},{"id":"う01","x":109.4,"y":0,"z":28.5,"rt":3.14159},{"id":"う18","x":107.9,"y":0,"z":10.5,"rt":0},{"id":"う17","x":107.9,"y":0,"z":12.5,"rt":0},{"id":"う16","x":107.9,"y":0,"z":14.5,"rt":0},{"id":"う15","x":107.9,"y":0,"z":16.5,"rt":0},{"id":"う14","x":107.9,"y":0,"z":18.5,"rt":0},{"id":"う13","x":107.9,"y":0,"z":20.5,"rt":0},{"id":"う12","x":107.9,"y":0,"z":24.5,"rt":0},{"id":"う11","x":107.9,"y":0,"z":26.5,"rt":0},{"id":"う10","x":107.9,"y":0,"z":28.5,"rt":0},{"id":"え10","x":102.9,"y":0,"z":10.5,"rt":3.14159},{"id":"え09","x":102.9,"y":0,"z":12.5,"rt":3.14159},{"id":"え08","x":102.9,"y":0,"z":14.5,"rt":3.14159},{"id":"え07","x":102.9,"y":0,"z":16.5,"rt":3.14159},{"id":"え06","x":102.9,"y":0,"z":18.5,"rt":3.14159},{"id":"え05","x":102.9,"y":0,"z":20.5,"rt":3.14159},{"id":"え04","x":102.9,"y":0,"z":22.5,"rt":3.14159},{"id":"え03","x":102.9,"y":0,"z":24.5,"rt":3.14159},{"id":"え02","x":102.9,"y":0,"z":26.5,"rt":3.14159},{"id":"え01","x":102.9,"y":0,"z":28.5,"rt":3.14159},{"id":"え20","x":101.4,"y":0,"z":10.5,"rt":0},{"id":"え19","x":101.4,"y":0,"z":12.5,"rt":0},{"id":"え18","x":101.4,"y":0,"z":14.5,"rt":0},{"id":"え17","x":101.4,"y":0,"z":16.5,"rt":0},{"id":"え16","x":101.4,"y":0,"z":18.5,"rt":0},{"id":"え15","x":101.4,"y":0,"z":20.5,"rt":0},{"id":"え14","x":101.4,"y":0,"z":22.5,"rt":0},{"id":"え13","x":101.4,"y":0,"z":24.5,"rt":0},{"id":"え12","x":101.4,"y":0,"z":26.5,"rt":0},{"id":"え11","x":101.4,"y":0,"z":28.5,"rt":0},{"id":"お09","x":96.4,"y":0,"z":10.5,"rt":3.14159},{"id":"お08","x":96.4,"y":0,"z":12.5,"rt":3.14159},{"id":"お07","x":96.4,"y":0,"z":14.5,"rt":3.14159},{"id":"お06","x":96.4,"y":0,"z":16.5,"rt":3.14159},{"id":"お05","x":96.4,"y":0,"z":18.5,"rt":3.14159},{"id":"お04","x":96.4,"y":0,"z":20.5,"rt":3.14159},{"id":"お03","x":96.4,"y":0,"z":24.5,"rt":3.14159},{"id":"お02","x":96.4,"y":0,"z":26.5,"rt":3.14159},{"id":"お01","x":96.4,"y":0,"z":28.5,"rt":3.14159},{"id":"お18","x":94.9,"y":0,"z":10.5,"rt":0},{"id":"お17","x":94.9,"y":0,"z":12.5,"rt":0},{"id":"お16","x":94.9,"y":0,"z":14.5,"rt":0},{"id":"お15","x":94.9,"y":0,"z":16.5,"rt":0},{"id":"お14","x":94.9,"y":0,"z":18.5,"rt":0},{"id":"お13","x":94.9,"y":0,"z":20.5,"rt":0},{"id":"お12","x":94.9,"y":0,"z":24.5,"rt":0},{"id":"お11","x":94.9,"y":0,"z":26.5,"rt":0},{"id":"お10","x":94.9,"y":0,"z":28.5,"rt":0},{"id":"か10","x":89.9,"y":0,"z":10.5,"rt":3.14159},{"id":"か09","x":89.9,"y":0,"z":12.5,"rt":3.14159},{"id":"か08","x":89.9,"y":0,"z":14.5,"rt":3.14159},{"id":"か07","x":89.9,"y":0,"z":16.5,"rt":3.14159},{"id":"か06","x":89.9,"y":0,"z":18.5,"rt":3.14159},{"id":"か05","x":89.9,"y":0,"z":20.5,"rt":3.14159},{"id":"か04","x":89.9,"y":0,"z":22.5,"rt":3.14159},{"id":"か03","x":89.9,"y":0,"z":24.5,"rt":3.14159},{"id":"か02","x":89.9,"y":0,"z":26.5,"rt":3.14159},{"id":"か01","x":89.9,"y":0,"z":28.5,"rt":3.14159},{"id":"か20","x":88.4,"y":0,"z":10.5,"rt":0},{"id":"か19","x":88.4,"y":0,"z":12.5,"rt":0},{"id":"か18","x":88.4,"y":0,"z":14.5,"rt":0},{"id":"か17","x":88.4,"y":0,"z":16.5,"rt":0},{"id":"か16","x":88.4,"y":0,"z":18.5,"rt":0},{"id":"か15","x":88.4,"y":0,"z":20.5,"rt":0},{"id":"か14","x":88.4,"y":0,"z":22.5,"rt":0},{"id":"か13","x":88.4,"y":0,"z":24.5,"rt":0},{"id":"か12","x":88.4,"y":0,"z":26.5,"rt":0},{"id":"か11","x":88.4,"y":0,"z":28.5,"rt":0},{"id":"き05","x":83.4,"y":0,"z":10.5,"rt":3.14159},{"id":"き04","x":83.4,"y":0,"z":12.5,"rt":3.14159},{"id":"き03","x":83.4,"y":0,"z":14.5,"rt":3.14159},{"id":"き02","x":83.4,"y":0,"z":16.5,"rt":3.14159},{"id":"き01","x":83.4,"y":0,"z":18.5,"rt":3.14159},{"id":"き10","x":81.9,"y":0,"z":10.5,"rt":0},{"id":"き09","x":81.9,"y":0,"z":12.5,"rt":0},{"id":"き05","x":81.9,"y":0,"z":14.5,"rt":0},{"id":"き07","x":81.9,"y":0,"z":16.5,"rt":0},{"id":"き06","x":81.9,"y":0,"z":18.5,"rt":0},{"id":"き15","x":76.9,"y":0,"z":10.5,"rt":3.14159},{"id":"き14","x":76.9,"y":0,"z":12.5,"rt":3.14159},{"id":"き13","x":76.9,"y":0,"z":14.5,"rt":3.14159},{"id":"き12","x":76.9,"y":0,"z":16.5,"rt":3.14159},{"id":"き11","x":76.9,"y":0,"z":18.5,"rt":3.14159},{"id":"き20","x":75.4,"y":0,"z":10.5,"rt":0},{"id":"き19","x":75.4,"y":0,"z":12.5,"rt":0},{"id":"き18","x":75.4,"y":0,"z":14.5,"rt":0},{"id":"き17","x":75.4,"y":0,"z":16.5,"rt":0},{"id":"き16","x":75.4,"y":0,"z":18.5,"rt":0},{"id":"く05","x":70.4,"y":0,"z":10.5,"rt":3.14159},{"id":"く04","x":70.4,"y":0,"z":12.5,"rt":3.14159},{"id":"く03","x":70.4,"y":0,"z":14.5,"rt":3.14159},{"id":"く02","x":70.4,"y":0,"z":16.5,"rt":3.14159},{"id":"く01","x":70.4,"y":0,"z":18.5,"rt":3.14159},{"id":"く10","x":68.9,"y":0,"z":10.5,"rt":0},{"id":"く09","x":68.9,"y":0,"z":12.5,"rt":0},{"id":"く08","x":68.9,"y":0,"z":14.5,"rt":0},{"id":"く07","x":68.9,"y":0,"z":16.5,"rt":0},{"id":"く06","x":68.9,"y":0,"z":18.5,"rt":0},{"id":"く15","x":63.9,"y":0,"z":10.5,"rt":3.14159},{"id":"く14","x":63.9,"y":0,"z":12.5,"rt":3.14159},{"id":"く13","x":63.9,"y":0,"z":14.5,"rt":3.14159},{"id":"く12","x":63.9,"y":0,"z":16.5,"rt":3.14159},{"id":"く11","x":63.9,"y":0,"z":18.5,"rt":3.14159},{"id":"け05","x":62.4,"y":0,"z":10.5,"rt":0},{"id":"け04","x":62.4,"y":0,"z":12.5,"rt":0},{"id":"け03","x":62.4,"y":0,"z":14.5,"rt":0},{"id":"け02","x":62.4,"y":0,"z":16.5,"rt":0},{"id":"け01","x":62.4,"y":0,"z":18.5,"rt":0},{"id":"こ10","x":57.4,"y":0,"z":10.5,"rt":3.14159},{"id":"こ09","x":57.4,"y":0,"z":12.5,"rt":3.14159},{"id":"こ08","x":57.4,"y":0,"z":14.5,"rt":3.14159},{"id":"こ07","x":57.4,"y":0,"z":16.5,"rt":3.14159},{"id":"こ06","x":57.4,"y":0,"z":18.5,"rt":3.14159},{"id":"こ15","x":55.9,"y":0,"z":10.5,"rt":0},{"id":"こ14","x":55.9,"y":0,"z":12.5,"rt":0},{"id":"こ13","x":55.9,"y":0,"z":14.5,"rt":0},{"id":"こ12","x":55.9,"y":0,"z":16.5,"rt":0},{"id":"こ11","x":55.9,"y":0,"z":18.5,"rt":0},{"id":"こ20","x":50.9,"y":0,"z":10.5,"rt":3.14159},{"id":"こ19","x":50.9,"y":0,"z":12.5,"rt":3.14159},{"id":"こ18","x":50.9,"y":0,"z":14.5,"rt":3.14159},{"id":"こ17","x":50.9,"y":0,"z":16.5,"rt":3.14159},{"id":"こ16","x":50.9,"y":0,"z":18.5,"rt":3.14159}],"pc":[{"type":"1","y":0.6,"SID":"DEMO-1001","user":"利用者 001"},{"type":"1","y":0.6,"SID":"DEMO-1002","user":"利用者 002"},{"type":"2","y":0.9,"SID":"DEMO-1003","user":"利用者 003"},{"type":"1","y":0.6,"SID":"DEMO-1004","user":"利用者 004"},{"type":"1","y":0.6,"SID":"DEMO-1005","user":"利用者 005"},{"type":"1","y":0.6,"SID":"DEMO-1006","user":"利用者 006"},{"type":"2","y":0.9,"SID":"DEMO-1007","user":"利用者 007"},{"type":"2","y":0.9,"SID":"DEMO-1008","user":"利用者 008"},{"type":"1","y":0.6,"SID":"DEMO-1009","user":"利用者 009"},{"type":"1","y":0.6,"SID":"DEMO-1010","user":"利用者 010"},{"type":"1","y":0.6,"SID":"DEMO-1011","user":"利用者 011"},{"type":"1","y":0.6,"SID":"DEMO-1012","user":"利用者 012"},{"type":"1","y":0.6,"SID":"DEMO-1013","user":"利用者 013"},{"type":"2","y":0.9,"SID":"DEMO-1014","user":"利用者 014"},{"type":"1","y":0.6,"SID":"DEMO-1015","user":"利用者 015"},{"type":"2","y":0.9,"SID":"DEMO-1016","user":"利用者 016"},{"type":"1","y":0.6,"SID":"DEMO-1017","user":"利用者 017"},{"type":"1","y":0.6,"SID":"DEMO-1018","user":"利用者 018"},{"type":"2","y":0.9,"SID":"DEMO-1019","user":"利用者 019"},{"type":"1","y":0.6,"SID":"DEMO-1020","user":"利用者 020"},{"type":"2","y":0.9,"SID":"DEMO-1021","user":"利用者 021"},{"type":"1","y":0.6,"SID":"DEMO-1022","user":"利用者 022"},{"type":"1","y":0.6,"SID":"DEMO-1023","user":"利用者 023"},{"type":"1","y":0.6,"SID":"DEMO-1024","user":"利用者 024"},{"type":"2","y":0.9,"SID":"DEMO-1025","user":"利用者 025"},{"type":"1","y":0.6,"SID":"DEMO-1026","user":"利用者 026"},{"type":"1","y":0.6,"SID":"DEMO-1027","user":"利用者 027"},{"type":"1","y":0.6,"SID":"DEMO-1028","user":"利用者 028"},{"type":"1","y":0.6,"SID":"DEMO-1029","user":"利用者 029"},{"type":"1","y":0.6,"SID":"DEMO-1030","user":"利用者 030"},{"type":"1","y":0.6,"SID":"DEMO-1031","user":"利用者 031"},{"type":"1","y":0.6,"SID":"DEMO-1032","user":"利用者 032"},{"type":"2","y":0.9,"SID":"DEMO-1033","user":"利用者 033"},{"type":"1","y":0.6,"SID":"DEMO-1034","user":"利用者 034"},{"type":"1","y":0.6,"SID":"DEMO-1035","user":"利用者 035"},{"type":"1","y":0.6,"SID":"DEMO-1036","user":"利用者 036"},{"type":"1","y":0.6,"SID":"DEMO-1037","user":"利用者 037"},{"type":"1","y":0.6,"SID":"DEMO-1038","user":"利用者 038"},{"type":"1","y":0.6,"SID":"DEMO-1039","user":"利用者 039"},{"type":"1","y":0.6,"SID":"DEMO-1040","user":"利用者 040"},{"type":"2","y":0.9,"SID":"DEMO-1041","user":"利用者 041"},{"type":"1","y":0.6,"SID":"DEMO-1042","user":"利用者 042"},{"type":"1","y":0.6,"SID":"DEMO-1043","user":"利用者 043"},{"type":"1","y":0.6,"SID":"DEMO-1044","user":"利用者 044"},{"type":"1","y":0.6,"SID":"DEMO-1045","user":"利用者 045"},{"type":"1","y":0.6,"SID":"DEMO-1046","user":"利用者 046"},{"type":"1","y":0.6,"SID":"DEMO-1047","user":"利用者 047"},{"type":"1","y":0.6,"SID":"DEMO-1048","user":"利用者 048"},{"type":"1","y":0.6,"SID":"DEMO-1049","user":"利用者 049"},{"type":"1","y":0.6,"SID":"DEMO-1050","user":"利用者 050"},{"type":"1","y":0.6,"SID":"DEMO-1051","user":"利用者 051"},{"type":"1","y":0.6,"SID":"DEMO-1052","user":"利用者 052"},{"type":"1","y":0.6,"SID":"DEMO-1053","user":"利用者 053"},{"type":"1","y":0.6,"SID":"DEMO-1054","user":"利用者 054"},{"type":"1","y":0.6,"SID":"DEMO-1055","user":"利用者 055"},{"type":"1","y":0.6,"SID":"DEMO-1056","user":"利用者 056"},{"type":"1","y":0.6,"SID":"DEMO-1057","user":"利用者 057"},{"type":"1","y":0.6,"SID":"DEMO-1058","user":"利用者 058"},{"type":"1","y":0.6,"SID":"DEMO-1059","user":"利用者 059"},{"type":"1","y":0.6,"SID":"DEMO-1060","user":"利用者 060"},{"type":"1","y":0.6,"SID":"DEMO-1061","user":"利用者 061"},{"type":"1","y":0.6,"SID":"DEMO-1062","user":"利用者 062"},{"type":"1","y":0.6,"SID":"DEMO-1063","user":"利用者 063"},{"type":"1","y":0.6,"SID":"DEMO-1064","user":"利用者 064"},{"type":"1","y":0.6,"SID":"DEMO-1065","user":"利用者 065"},{"type":"1","y":0.6,"SID":"DEMO-1066","user":"利用者 066"},{"type":"1","y":0.6,"SID":"DEMO-1067","user":"利用者 067"},{"type":"1","y":0.6,"SID":"DEMO-1068","user":"利用者 068"},{"type":"1","y":0.6,"SID":"DEMO-1069","user":"利用者 069"},{"type":"1","y":0.6,"SID":"DEMO-1070","user":"利用者 070"},{"type":"1","y":0.6,"SID":"DEMO-1071","user":"利用者 071"},{"type":"1","y":0.6,"SID":"DEMO-1072","user":"利用者 072"},{"type":"1","y":0.6,"SID":"DEMO-1073","user":"利用者 073"},{"type":"1","y":0.6,"SID":"DEMO-1074","user":"利用者 074"},{"type":"1","y":0.6,"SID":"DEMO-1075","user":"利用者 075"},{"type":"1","y":0.6,"SID":"DEMO-1076","user":"利用者 076"},{"type":"1","y":0.6,"SID":"DEMO-1077","user":"利用者 077"},{"type":"1","y":0.6,"SID":"DEMO-1078","user":"利用者 078"},{"type":"1","y":0.6,"SID":"DEMO-1079","user":"利用者 079"},{"type":"1","y":0.6,"SID":"DEMO-1080","user":"利用者 080"},{"type":"1","y":0.6,"SID":"DEMO-1081","user":"利用者 081"},{"type":"1","y":0.6,"SID":"DEMO-1082","user":"利用者 082"},{"type":"1","y":0.6,"SID":"DEMO-1083","user":"利用者 083"},{"type":"1","y":0.6,"SID":"DEMO-1084","user":"利用者 084"},{"type":"1","y":0.6,"SID":"DEMO-1085","user":"利用者 085"},{"type":"1","y":0.6,"SID":"DEMO-1086","user":"利用者 086"},{"type":"1","y":0.6,"SID":"DEMO-1087","user":"利用者 087"},{"type":"1","y":0.6,"SID":"DEMO-1088","user":"利用者 088"},{"type":"1","y":0.6,"SID":"DEMO-1089","user":"利用者 089"},{"type":"1","y":0.6,"SID":"DEMO-1090","user":"利用者 090"},{"type":"1","y":0.6,"SID":"DEMO-1091","user":"利用者 091"},{"type":"1","y":0.6,"SID":"DEMO-1092","user":"利用者 092"},{"type":"1","y":0.6,"SID":"DEMO-1093","user":"利用者 093"},{"type":"1","y":0.6,"SID":"DEMO-1094","user":"利用者 094"},{"type":"1","y":0.6,"SID":"DEMO-1095","user":"利用者 095"},{"type":"1","y":0.6,"SID":"DEMO-1096","user":"利用者 096"},{"type":"1","y":0.6,"SID":"DEMO-1097","user":"利用者 097"},{"type":"1","y":0.6,"SID":"DEMO-1098","user":"利用者 098"},{"type":"1","y":0.6,"SID":"DEMO-1099","user":"利用者 099"},{"type":"","y":0.9,"SID":"DEMO-1100","user":"利用者 100"},{"type":"1","y":0.6,"SID":"DEMO-1101","user":"利用者 101"},{"type":"1","y":0.6,"SID":"DEMO-1102","user":"利用者 102"},{"type":"1","y":0.6,"SID":"DEMO-1103","user":"利用者 103"},{"type":"1","y":0.6,"SID":"DEMO-1104","user":"利用者 104"},{"type":"2","y":0.9,"SID":"DEMO-1105","user":"利用者 105"},{"type":"1","y":0.6,"SID":"DEMO-1106","user":"利用者 106"},{"type":"1","y":0.6,"SID":"DEMO-1107","user":"利用者 107"},{"type":"1","y":0.6,"SID":"DEMO-1108","user":"利用者 108"},{"type":"1","y":0.6,"SID":"DEMO-1109","user":"利用者 109"},{"type":"","y":0.9,"SID":"DEMO-1110","user":"利用者 110"},{"type":"1","y":0.6,"SID":"DEMO-1111","user":"利用者 111"},{"type":"1","y":0.6,"SID":"DEMO-1112","user":"利用者 112"},{"type":"2","y":0.9,"SID":"DEMO-1113","user":"利用者 113"},{"type":"1","y":0.6,"SID":"DEMO-1114","user":"利用者 114"},{"type":"1","y":0.6,"SID":"DEMO-1115","user":"利用者 115"},{"type":"1","y":0.6,"SID":"DEMO-1116","user":"利用者 116"},{"type":"1","y":0.6,"SID":"DEMO-1117","user":"利用者 117"},{"type":"1","y":0.6,"SID":"DEMO-1118","user":"利用者 118"},{"type":"1","y":0.6,"SID":"DEMO-1119","user":"利用者 119"},{"type":"","y":0.9,"SID":"DEMO-1120","user":"利用者 120"},{"type":"1","y":0.6,"SID":"DEMO-1121","user":"利用者 121"},{"type":"1","y":0.6,"SID":"DEMO-1122","user":"利用者 122"},{"type":"1","y":0.6,"SID":"DEMO-1123","user":"利用者 123"},{"type":"1","y":0.6,"SID":"DEMO-1124","user":"利用者 124"},{"type":"1","y":0.6,"SID":"DEMO-1125","user":"利用者 125"},{"type":"","y":0.9,"SID":"DEMO-1126","user":"利用者 126"},{"type":"1","y":0.6,"SID":"DEMO-1127","user":"利用者 127"},{"type":"1","y":0.6,"SID":"DEMO-1128","user":"利用者 128"},{"type":"","y":0.9,"SID":"DEMO-1129","user":"利用者 129"},{"type":"1","y":0.6,"SID":"DEMO-1130","user":"利用者 130"},{"type":"1","y":0.6,"SID":"DEMO-1131","user":"利用者 131"},{"type":"1","y":0.6,"SID":"DEMO-1132","user":"利用者 132"},{"type":"1","y":0.6,"SID":"DEMO-1133","user":"利用者 133"},{"type":"1","y":0.6,"SID":"DEMO-1134","user":"利用者 134"},{"type":"1","y":0.6,"SID":"DEMO-1135","user":"利用者 135"},{"type":"1","y":0.6,"SID":"DEMO-1136","user":"利用者 136"},{"type":"1","y":0.6,"SID":"DEMO-1137","user":"利用者 137"},{"type":"1","y":0.6,"SID":"DEMO-1138","user":"利用者 138"},{"type":"1","y":0.6,"SID":"DEMO-1139","user":"利用者 139"},{"type":"1","y":0.6,"SID":"DEMO-1140","user":"利用者 140"},{"type":"1","y":0.6,"SID":"DEMO-1141","user":"利用者 141"},{"type":"1","y":0.6,"SID":"DEMO-1142","user":"利用者 142"},{"type":"1","y":0.6,"SID":"DEMO-1143","user":"利用者 143"},{"type":"1","y":0.6,"SID":"DEMO-1144","user":"利用者 144"},{"type":"1","y":0.6,"SID":"DEMO-1145","user":"利用者 145"},{"type":"1","y":0.6,"SID":"DEMO-1146","user":"利用者 146"},{"type":"1","y":0.6,"SID":"DEMO-1147","user":"利用者 147"},{"type":"1","y":0.6,"SID":"DEMO-1148","user":"利用者 148"},{"type":"1","y":0.6,"SID":"DEMO-1149","user":"利用者 149"},{"type":"1","y":0.6,"SID":"DEMO-1150","user":"利用者 150"},{"type":"1","y":0.6,"SID":"DEMO-1151","user":"利用者 151"},{"type":"1","y":0.6,"SID":"DEMO-1152","user":"利用者 152"},{"type":"1","y":0.6,"SID":"DEMO-1153","user":"利用者 153"},{"type":"1","y":0.6,"SID":"DEMO-1154","user":"利用者 154"},{"type":"1","y":0.6,"SID":"DEMO-1155","user":"利用者 155"},{"type":"1","y":0.6,"SID":"DEMO-1156","user":"利用者 156"},{"type":"1","y":0.6,"SID":"DEMO-1157","user":"利用者 157"},{"type":"1","y":0.6,"SID":"DEMO-1158","user":"利用者 158"},{"type":"1","y":0.6,"SID":"DEMO-1159","user":"利用者 159"},{"type":"","y":0.9,"SID":"DEMO-1160","user":"利用者 160"},{"type":"1","y":0.6,"SID":"DEMO-1161","user":"利用者 161"},{"type":"1","y":0.6,"SID":"DEMO-1162","user":"利用者 162"},{"type":"1","y":0.6,"SID":"DEMO-1163","user":"利用者 163"},{"type":"2","y":0.9,"SID":"DEMO-1164","user":"利用者 164"},{"type":"1","y":0.6,"SID":"DEMO-1165","user":"利用者 165"},{"type":"1","y":0.6,"SID":"DEMO-1166","user":"利用者 166"}]}</script><script>
+/* Babylon.js viewer. Positions and architecture come from the original office sample. */
+'use strict';
+window.OfficeV33Scene = function (ctx) {
+  const { state, equipment, byId, chain, affected, color, matches, visible, render, selectDevice } = ctx;
+  const canvas = document.getElementById('map');
+  if (!window.BABYLON) {
+    document.getElementById('mapnote').textContent = '3Dライブラリを読み込めませんでした。ネットワーク接続を確認して再読み込みしてください。';
+    return { update() {}, focus() {}, home() {}, ready: false };
+  }
+  const B = BABYLON, engine = new B.Engine(canvas, true, { preserveDrawingBuffer: true });
+  const scene = new B.Scene(engine);
+  scene.clearColor = new B.Color4(.94, .965, .952, 1);
+  const camera = new B.ArcRotateCamera('office-camera', -Math.PI / 2.5, 1.02, 130, new B.Vector3(85, 0, 22), scene);
+  camera.attachControl(canvas, true);
+  camera.lowerRadiusLimit = 5; camera.upperRadiusLimit = 450;camera.upperBetaLimit=Math.PI-.02;camera.lowerBetaLimit=.015;
+  camera.minZ = .1; camera.wheelDeltaPercentage = .015; camera.panningSensibility = 65;
+  new B.HemisphericLight('office-light', new B.Vector3(0, 1, 0), scene).intensity = 1;
+  const C = hex => B.Color3.FromHexString(hex);
+  function mat(name, hex, alpha = 1) {
+    const m = new B.StandardMaterial(name, scene); m.diffuseColor = C(hex);
+    m.specularColor = B.Color3.Black(); m.alpha = alpha; return m;
+  }
+  const floorMat = mat('raised-floor', '#dae7df', .18), deskMat = mat('desks', '#f8f2e5'), legMat = mat('legs', '#a0b3aa');
+  const wallMat = mat('walls', '#adc2b5', .23), pillarMat = mat('pillars', '#b6c9bd', .55);
+  const structure = [], deskProxies = [];
+  function box(name, width, height, depth, x, y, z, material) {
+    const m = B.MeshBuilder.CreateBox(name, { width, height, depth }, scene);
+    m.position.set(x, y, z); m.material = material; m.isPickable = false; return m;
+  }
+  for (const d of OFFICE_LAYOUT.desk) {
+    const top = box('desk-' + d.id, 1.4, .12, 1.65, d.x, .52, d.z, deskMat); top.rotation.y = d.rt;
+    structure.push(top); deskProxies.push(top);
+    for (const dx of [-.48, .48]) {
+      const leg = box('desk-leg', .08, .5, .08, d.x + dx, .25, d.z, legMat);
+      structure.push(leg); deskProxies.push(leg);
+    }
+  }
+  // Batch repeated furnishings by material. Coordinates are in the original office units.
+  const batches=new Map(), decor=[];
+  function part(color,x,y,z,w,h,depth,rot=0,tilt=0,shape='box'){
+    const key=shape+color;
+    if(!batches.has(key))batches.set(key,{shape,color,transforms:[]});
+    batches.get(key).transforms.push(B.Matrix.Compose(new B.Vector3(w,h,depth),B.Quaternion.RotationYawPitchRoll(rot,0,tilt),new B.Vector3(x,y,z)));
+  }
+  const carpet=new B.DynamicTexture('carpet',512,scene,false),cx=carpet.getContext();
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+    cx.fillStyle=['#aebfca','#bdcbd3','#b4c5ce','#b8c7cf'][(i*3+j*7+i*j)%4];
+    cx.fillRect(i*64,j*64,64,64);
+    cx.fillStyle='rgba(255,255,255,.09)';
+    for(let k=0;k<64;k+=3)if((i+j)%2)cx.fillRect(i*64+k,j*64,1,64);else cx.fillRect(i*64,j*64+k,64,1);
+    cx.strokeStyle='rgba(42,67,81,.2)';cx.strokeRect(i*64,j*64,64,64);
+  }
+  carpet.update();carpet.uScale=10;carpet.vScale=46/16;
+  const shadowTexture=new B.DynamicTexture('contact',64,scene,false),sc=shadowTexture.getContext();
+  const gradient=sc.createRadialGradient(32,32,2,32,32,32);gradient.addColorStop(0,'rgba(15,34,46,.55)');gradient.addColorStop(1,'rgba(15,34,46,0)');sc.fillStyle=gradient;sc.fillRect(0,0,64,64);shadowTexture.hasAlpha=true;shadowTexture.update();
+  for(const d of OFFICE_LAYOUT.desk){
+    const sign=d.rt>1?1:-1,x=d.x+sign*1.15,z=d.z;
+    part('#304552',x,.42,z,.71,.13,.71);
+    part('#435c69',x+sign*.33,.79,z,.11,.68,.68,0,-sign*.12);
+    part('#243643',x,.23,z,.1,.38,.1);
+    for(let j=0;j<3;j++)part('#334857',x,.088,z,.76,.065,.065,j*Math.PI/3);
+    for(const side of [-1,1])part('#273944',x,.61,z+side*.35,.45,.065,.055);
+    if(sign===1)part(z<20?'#558e93':'#7f92af',d.x-.75,.95,z,.06,.52,1.94);
+    part('#ffffff',x,.065,z,1.56,1,1.56,0,0,'shadow');
+    part('#ffffff',d.x,.06,z,2.35,1,2.5,0,0,'shadow');
+  }
+  for(const x of [48,62,76,90,104,118,132]){
+    for(let k=0;k<3;k++){
+      const a=x+k*1.28;
+      part('#d5dedf',a,.68,6.62,1.23,1.28,.75);
+      part('#657d83',a,.12,6.62,1.18,.16,.68);
+      for(const y of [.49,.89,1.27])part('#70818b',a,y,7.01,.45,.045,.045);
+    }
+  }
+  for(const [x,z] of [[47,9],[58,8],[86,8],[112,8],[128,8],[129,30],[134,18],[80,35],[88,35],[111,35],[41,34]]){
+    part('#ba8163',x,.43,z,.86,.78,.86,0,0,'pot');
+    for(let j=0;j<11;j++){
+      const a=j*2.4,r=.19+j*.02;
+      part(['#327165','#5e9b71','#87b77b'][j%3],x+r*Math.cos(a),1.24+(j%4)*.15,z+r*Math.sin(a),.34,1.35,.25,-a,-.25-j*.055,'leaf');
+    }
+    part('#ffffff',x,.061,z,2,1,2,0,0,'shadow');
+  }
+  for(const [key,{shape,color,transforms}] of batches){
+    const m=shape==='pot'?B.MeshBuilder.CreateCylinder(key,{diameterTop:1,diameterBottom:.7,height:1,tessellation:10},scene):shape==='leaf'?B.MeshBuilder.CreateSphere(key,{segments:4},scene):shape==='shadow'?B.MeshBuilder.CreateGround(key,{width:1,height:1},scene):B.MeshBuilder.CreateBox(key,{},scene);
+    m.material=mat(key,color,color==='#a2d6e2'?.34:1);m.isPickable=false;
+    if(shape==='shadow'){m.material.diffuseTexture=shadowTexture;m.material.useAlphaFromDiffuseTexture=true;m.material.alpha=.68;}
+    const data=new Float32Array(transforms.length*16);transforms.forEach((t,i)=>t.copyToArray(data,i*16));
+    m.thinInstanceSetBuffer('matrix',data,16);decor.push(m);
+  }
+  // Section geometry. Floors are tiled around the stair and lift openings.
+  const groups={},buckets=new Map(),facades=[],decks=[],extras=[];
+  const group=k=>groups[k]??=new B.TransformNode(k,scene);
+  function block(k,c,x,y,z,w,h,d,angle=0){
+    const key=k+c;
+    if(!buckets.has(key)) buckets.set(key,{k,c,a:[]});
+    buckets.get(key).a.push(B.Matrix.Compose(new B.Vector3(w,h,d),B.Quaternion.RotationYawPitchRoll(0,angle,0),new B.Vector3(x,y,z)));
+  }
+  const steel='#425b70',silver='#9cabb5',stone='#83919c',white='#e9ecea',glass='#90cee1',wood='#b68b66';
+  for(const [a,b,z,t] of [[0,160,0,31],[0,160,31,36],[0,160,42,46],[0,8,36,42],[14,80,36,42],[88,146,36,42],[152,160,36,42]]){
+    const x=(a+b)/2,v=(z+t)/2;
+    block('slab',stone,x,-1.21,v,b-a,.46,t-z);
+    const m=box('OA',b-a,.09,t-z,x,-.045,v,floorMat);
+    const mtl=mat('tile','#dce4ed',.32);const tex=new B.DynamicTexture('floor-tile',512,scene,false);tex.getContext().drawImage(cx.canvas,0,0);tex.update();tex.uScale=(b-a)/16;tex.vScale=(t-z)/16;tex.uOffset=a/16;tex.vOffset=z/16;m.material=mtl;const common=z>=31;
+    if(common){mtl.diffuseColor=C('#d7d4ca');block('core','#bcb9b0',x,-.535,v,b-a,.89,t-z)}
+    decks.push({m,tex,common});if(common)continue;
+    for(let i=a+1;i<b;i+=3)for(let j=z+1;j<t;j+=3){
+      block('legs',silver,i,-.535,j,.052,.89,.052);block('legs',steel,i,-.95,j,.25,.06,.25);
+    }
+  }
+  for(const [k,l,v] of [['north',160,46],['south',160,0],['west',46,0],['east',46,160]]){
+    const side=l===46,n=Math.ceil(l/4),u=l/n;
+    const wall=(c,x,y,w,h,d)=>block(k,c,side?v:x,y,side?x:v,side?d:w,h,side?w:d);
+    wall(white,l/2,.39,l,.78,.32);wall(steel,l/2,3.94,l,.34,.35);
+    for(let i=0;i<n;i++){wall(glass,(i+.5)*u,2.28,u-.1,3,.11);wall(steel,i*u,2.28,.115,3,.2)}
+    wall(silver,l/2,1.05,l,.075,.2);
+  }
+  for(const x of [4,17,30,44,60,76,92,108,124,139,155]){
+    for(const z of [2,30.6,45.4])block('frame',white,x,1.56,z,.78,5.08,.78);
+    block('beams',silver,x,3.89,23,.42,.42,43);
+  }
+  for(const z of [2,30.6,45.4])block('beams',silver,80,3.93,z,159,.3,.36);
+  for(const x of [8,146]){
+    for(const side of [0,6])block('core',glass,x+side,1.55,39,.15,3.1,6);
+    for(const dir of [1,-1]){
+      for(let i=0;i<10;i++){
+        const y=dir*(i+.5)*.25;
+        block('core',silver,x+1.5,y,36.22+i*.44,2.8,.25,.44);
+        block('core',silver,x+4.5,dir*5-y,36.22+i*.44,2.8,.25,.44);
+        if(i%3===0)for(const [dx,base] of [[2.86,y],[3.14,dir*5-y]])block('core',steel,x+dx,base+.56,36.22+i*.44,.055,1.1,.055);
+      }
+      block('core',stone,x+3,dir*2.5,41.2,6,.19,1.6);
+      for(const [dx,base,sign] of [[2.86,dir*1.25,-dir],[3.14,dir*3.75,dir]])block('core',steel,x+dx,base+1.1,38.2,.09,.09,5.06,sign*.517);
+    }
+    block('core',steel,x+3,1.42,36,.16,2.84,.16);block('core',steel,x+3,2.87,36,6,.18,.2);
+    block('core','#158769',x+3,3.19,36,1.65,.47,.14);
+  }
+  for(const x of [82,86]){
+    for(const a of [-1.94,1.94])block('core',stone,x+a,.65,39,.13,7.6,6);
+    block('core',steel,x,.65,41.9,3.9,7.6,.16);
+    block('core',silver,x,.01,38.9,3.74,.15,5.7);
+    for(const a of [-1.55,1.55])block('core',white,x+a,1.96,36.2,.86,4,.4);
+    block('core',white,x,3.45,36.2,2.3,1.1,.4);
+    for(const dx of [-.56,.56])block('core','#aabac4',x+dx,1.4,36.05,1.1,2.8,.22);
+    block('core',steel,x,.02,35.94,2.5,.04,.36);
+    block('core',steel,x,3.3,35.95,.95,.46,.12);
+    block('core',steel,x,1.4,35.89,.045,2.8,.06);
+    block('core','#ffb141',x+1.37,1.24,35.93,.18,.32,.18);
+  }
+  // Shared hallway on the north side, with badge access at the office boundary.
+  const teal='#12776d',amber='#bc7331',ink='#244254';
+  const build=(...args)=>block('core',...args);
+  const signs=[];
+  function sign(title,x,z,color,w=7){
+    const mesh=textPlane(title,w,57);
+    const tex=mesh.material.diffuseTexture;
+    tex.drawText(title,null,68,'bold 56px sans-serif','#ffffff',color,true);
+    mesh.material.emissiveTexture=tex;mesh.material.emissiveColor=B.Color3.White();
+    mesh.material.disableLighting=true;mesh.position.set(x,4.28,z);mesh.parent=group('core');signs.push(mesh);
+  }
+  function door(x,z,secure,c=secure?teal:amber){
+
+    for(const a of [-1.55,1.55])build(ink,x+a,1.53,z,.16,3.06,.25);
+    for(const a of [-.75,.75]){
+      build(glass,x+a,1.45,z,1.47,2.9,.13);
+      build(c,x+a,1.45,z,1.47,.26,.16);
+      build(ink,x+a*.23,1.23,z,.066,.81,.27);
+    }
+    build(c,x,3.06,z,3.28,.32,.32);
+    if(secure){
+      build(white,x+2,1.52,z,.79,3.04,.33);
+      build(ink,x+2,1.42,z+.22,.44,.68,.18);
+      build('#48f5be',x+2,1.59,z+.32,.28,.09,.025);
+      build(white,x+2,1.34,z+.32,.21,.14,.026);
+      build(teal,x,.018,z+1.04,3.6,.035,1.72);
+    }
+  }
+  for(const [a,b] of [[0,26.5],[29.5,82.5],[85.5,130.5],[133.5,160]]){
+    const w=b-a,x=(a+b)/2;
+    build(white,x,.52,31,w,1.04,.21);build(glass,x,2.07,31,w,2.06,.14);
+    build(teal,x,3.12,31,w,.16,.24);build(teal,x,1.12,31,w,.12,.2);
+    for(let j=a+4;j<b-.2;j+=4)build(steel,j,2,31,.09,2.16,.2);
+  }
+  for(const x of [28,84,132]){door(x,31,true);sign('社員入口  |  IC',x,29.6,teal,7)}
+  for(const z of [32.4,34.7])build('#b5a994',80,.012,z,159.8,.024,.086);
+  for(let x=2;x<160;x+=2)build('#c8c5bd',x,.006,33.5,.025,.012,4.98);
+  for(const x of [76,92]){
+    build(wood,x,.25,35.18,4,.5,1.06);build('#637886',x,.62,35.18,4,.26,1.06);build('#637886',x,1,35.67,4,.82,.16);
+  }
+  for(const [x,guest] of [[52,true],[68,true],[100,true],[116,true],[38,false],[55,false],[71,false]]){
+    const z=guest?40.5:25.5,c=guest?amber:teal;
+    const room=(color,dx,y,dz,w,h,d)=>build(color,x+dx,y,z+dz,w,h,d);
+    if(guest)room('#e0c7a7',0,.017,0,14,.034,9);
+    room(guest?'#b48a62':'#799999',0,.04,0,10,.035,5.65);
+    for(const dx of [-7,7])room(glass,dx,1.6,0,.12,3.2,9);
+    room(white,0,1.6,4.5,14,3.2,.16);room(ink,0,1.85,4.37,4,.99,.13);
+    for(const [dx,w] of [[-1.95,10.1],[6.55,.9]])room(glass,dx,1.6,-4.5,w,3.2,.12);
+    for(const dx of [-7,7])for(const dz of [-4.5,4.5])room(steel,dx,1.6,dz,.15,3.2,.15);
+    room(c,0,3.23,-4.5,14,.14,.2);door(x+4.6,z-4.5,false,c);
+    sign(guest?'来客会議室 '+['A','B','C','D'][[52,68,100,116].indexOf(x)]:'社内会議室 '+[1,2,3][[38,55,71].indexOf(x)],x,z,c,8);
+    room(wood,0,.83,0,7,.16,2);
+    for(const dx of [-2.8,2.8])room(steel,dx,.4,0,.25,.8,1.6);
+    for(const dx of [-2.5,0,2.5])for(const dz of [-1.65,1.65]){
+      room(steel,dx,.42,dz,.85,.75,.79);room(c,dx,.97,dz*1.21,.87,.71,.16);
+    }
+  }
+  for(const x of [11,149])sign('階段',x,38,ink,5);
+  sign('共用廊下',46,33.5,ink,7);
+  for(const x of [126,143])build(white,x,1.5,41,.23,3,9);
+  build(white,132.5,1.5,36.5,13,3,.2);
+  build(steel,141,1.5,36.5,4,3,.21);
+  sign('電気室',134,40,ink,6);
+
+
+
+
+
+
+
+  for(const [x,z] of [[142,40],[142,16]]){
+    for(const dx of [-1.12,1.12])block('core',steel,x+dx,1.6,z,.16,5.2,1.8);
+    for(let j=-2;j<=2;j++)block('core',z===40?'#dd9747':'#248c94',x+j*.34,1.55,z+.91,.13,5.6,.13);
+  }
+  for(let i=0;i<12;i++)block('core',steel,145,.22+i*.21,12.83,1.95,.16,.2);
+  for(const x of [26,40,54,68,82,96,110,124,138]){
+    for(const z of [12,21,29]){
+      block('lights',silver,x,3.32,z,3.6,.12,.73);block('lights','#fffcef',x,3.23,z,3.48,.075,.68);
+
+
+    }
+  }
+  for(const [k,y,z] of [['air',3.58,7],['lan',-.34,8],['power',-.75,30]]){
+    for(const dz of [-.4,.4])block(k,silver,98,y-.12,z+dz,98,.13,.065);
+    for(let x=49;x<148;x+=1.5)block(k,silver,x,y-.16,z,.08,.08,.85);
+  }
+  for(const d of equipment.filter(d=>d.kind==='tap')){
+    const k=d.h<0?'powerParts':'deskParts',used=equipment.filter(e=>e.power===d.id).length;
+    for(let j=0;j<d.ports;j++){
+      const x=d.x+(j-(d.ports-1)/2)*.196;
+      block(k,j<used?'#24333d':'#f2f5f4',x,d.h+.085,d.y,.15,j<used?.11:.025,.22);
+      if(j>=used)for(const dz of [-.04,.04])block(k,steel,x,d.h+.101,d.y+dz,.067,.01,.018);
+    }
+  }
+  for(const {k,c,a} of buckets.values()){
+    const m=B.MeshBuilder.CreateBox(k+c,{},scene),data=new Float32Array(a.length*16);
+    a.forEach((t,i)=>t.copyToArray(data,i*16));m.thinInstanceSetBuffer('matrix',data,16);
+    m.material=mat(k+c,c,c===glass?.27:1);m.isPickable=false;m.parent=group(k);
+    if(['west','east','north','south'].includes(k))facades.push({m,k,alpha:m.material.alpha});
+  }
+  function walls(){
+    const eye=camera.position;
+    for(const {m,k,alpha} of facades){
+      const near=k==='north'?eye.z>46:k==='south'?eye.z<0:k==='west'?eye.x<0:eye.x>160;
+      m.material.alpha=alpha*(state.wall==='ghost'||state.wall==='auto'&&near?.1:1);
+    }
+  }
+  const nodes = [], labels = [], cables = [], guides = [];
+  const modelStatus = { loaded: [], errors: [], pending: 3 };
+  function offset(d){return state.spread*(d.kind==='ap'?10:d.kind==='hub'?-3:d.h<0?-6:['pc','tap','printer'].includes(d.kind)?4:0)}
+  const Y=d=>d.h+offset(d);
+  const furniture=group('furniture');
+  function sections(){
+    const e=state.spread,under=state.underOnly;
+    for(const [k,y] of Object.entries({slab:-9,lan:-3,power:-6,powerParts:-6,deskParts:4,air:10,lights:10,furniture:4}))group(k).position.y=y*e;
+    for(const k of ['frame','core','north','south','east','west'])group(k).setEnabled(!under&&(k==='core'||k==='frame'||state.wall!=='off'));
+    group('legs').setEnabled(state.supports&&state.floor&&!under&&e===0);
+    group('beams').setEnabled(!under&&['outside','air','spread'].includes(state.mode));
+    group('lights').setEnabled(state.hardware&&!under);
+    group('air').setEnabled(state.layers.ceiling&&!under);
+    group('lan').setEnabled(state.layers.lan&&state.floor);group('power').setEnabled(state.layers.power&&state.floor);
+    group('powerParts').setEnabled(state.layers.power);group('deskParts').setEnabled(state.layers.power&&!under);
+    for(const {m,tex,common} of decks){
+      m.setEnabled(!under&&(common||!state.hideFloor));
+      m.material.diffuseTexture=!common&&state.decor?tex:null;
+      m.material.alpha=common||!state.floor?1:state.opacity/100;
+    }
+    for(const m of signs)m.setEnabled(!under&&['office','entry'].includes(state.mode));
+    for(const m of [...structure,...decor])m.parent=furniture;
+    for(const p of patchMarkers)p.mesh.parent=furniture;
+  }
+  function textPlane(text, width, fontSize = 44) {
+    const texture = new B.DynamicTexture('label-' + text, { width: 512, height: 96 }, scene, false);
+    texture.hasAlpha = true; texture.drawText(text, null, 66, `bold ${fontSize}px sans-serif`, '#213c35', '#f6faf2', true);
+    const material = mat('label-material', '#ffffff'); material.diffuseTexture = texture; material.emissiveColor = B.Color3.White(); material.backFaceCulling = false;
+    const m = B.MeshBuilder.CreatePlane('label', { width, height: width * 96 / 512 }, scene); m.material = material; m.billboardMode = B.Mesh.BILLBOARDMODE_ALL; m.isPickable = false; return m;
+  }
+  for (const d of equipment) {
+    const material = mat('device-' + d.id, color(d));
+    const dimensions = d.kind==='tap'?{width:1.7,height:.14,depth:.39}:['eps','fiber'].includes(d.kind)?{width:2,height:3.4,depth:1.58}:d.kind==='outlet'?{width:1,height:.2,depth:.55}:d.kind === 'pc' ? { width: .85, height: .5, depth: .12 } : ['hub','tap','outlet'].includes(d.kind) ? { width: d.kind === 'tap' ? 1.7 : 2.4, height: .25, depth: d.kind === 'tap' ? .55 : 1.2 } : d.kind === 'ap' ? { width: 1.3, height: .15, depth: 1.3 } : { width: 1.6, height: 1.1, depth: 1.3 };
+    const mesh = B.MeshBuilder.CreateBox(d.id, dimensions, scene); mesh.material = material; mesh.metadata = { id: d.id };
+    mesh.rotation.y = d.rotation || 0; nodes.push({ d, mesh, material });
+    if (d.kind === 'pc') {
+      const base = box('pc-base-' + d.id, .85, .05, .55, d.x, d.h - .28, d.y, material); base.rotation.y = d.rotation || 0; base.metadata = { id: d.id }; base.isPickable = true;
+      nodes.push({ d, mesh: base, material, base: true });
+    } else { const label = textPlane(d.id + (d.kind === 'hub' ? ' / ' + d.panel : ''), 9); labels.push({ d, mesh: label }); }
+  }
+  const patchMarkers = equipment.filter(d=>d.patch==='missing').map(d=>{
+    const mesh=B.MeshBuilder.CreateSphere('patch-'+d.id,{diameter:.52,segments:8},scene);
+    mesh.material=mat('patch-mark','#edb321'); mesh.material.emissiveColor=C('#edb321').scale(.45);
+    mesh.metadata={id:d.id}; mesh.position.set(d.x,d.h+.65,d.y); return {d,mesh};
+  });
+  const haloMat = mat('fault-halo', '#ed5549', .25);
+  const halo = B.MeshBuilder.CreateSphere('failed-hub-halo', { diameter: 4, segments: 16 }, scene); halo.material = haloMat; halo.isPickable = false;
+  const beam=B.MeshBuilder.CreateCylinder('locator',{height:1,diameter:1,tessellation:40,cap:B.Mesh.NO_CAP},scene);
+  const fade=new B.DynamicTexture('fade',{width:64,height:256},scene,false),fc=fade.getContext(),g=fc.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,'rgba(0,230,255,.08)');g.addColorStop(.7,'rgba(0,215,255,.35)');g.addColorStop(1,'rgba(0,207,255,.62)');
+  fc.fillStyle=g;fc.fillRect(0,0,64,256);fade.hasAlpha=true;fade.update();
+  beam.material=mat('locator-light','#ffffff',.82);beam.material.disableLighting=true;beam.material.diffuseColor=B.Color3.Black();beam.material.emissiveColor=C("#00b8f4");beam.material.opacityTexture=fade;beam.material.backFaceCulling=false;
+  const selection=B.MeshBuilder.CreateTorus('focus',{diameter:1,thickness:.077,tessellation:48},scene);
+  const rim=B.MeshBuilder.CreateTorus('rim',{diameter:1.105,thickness:.055,tessellation:48},scene);
+  const panel=B.MeshBuilder.CreateBox('access-panel',{width:2.8,height:.055,depth:2},scene);
+  const lightMat=mat('cyan','#00dafa');lightMat.emissiveColor=C('#00bcf6');
+  selection.material=lightMat;rim.material=mat('edge','#005873');panel.material=mat('panel','#00dafa',.37);panel.material.emissiveColor=C('#008ad0');
+  const selectedLabel=textPlane('',8);
+  for(const mesh of [beam,selection,rim,panel,selectedLabel]){mesh.isPickable=false;mesh.renderingGroupId=1}
+  selectedLabel.renderingGroupId=2;selectedLabel.material.emissiveTexture=selectedLabel.material.diffuseTexture;selectedLabel.material.disableLighting=true;
+  const flow=[],sparks=[],sparkMat=mat('trace','#a2fcff');sparkMat.emissiveColor=C('#59e9ff');
+  function drawFlow(t){
+    for(let i=0;i<flow.length;i++){
+      const c=flow[i];let len=((t*.003+i*1.7)%c.length);
+      for(const [a,b,n] of c.segs){if(len<=n){B.Vector3.LerpToRef(a,b,len/n,sparks[i].position);break}len-=n}
+    }
+  }
+  function marker(t){
+    const d=byId[state.selected],s=2*Math.tan(camera.fov/2)*B.Vector3.Distance(camera.position,selection.position)/Math.max(engine.getRenderHeight(),1);
+    const pulse=reducedMotion?0:Math.sin(t*.003),diam=Math.max(d.kind==='hub'?3:1.68,35*s),h=Math.max(2.4,Math.min(7,85*s));
+    const y=selection.position.y;
+    rim.scaling.setAll(diam);selection.scaling.setAll(diam);
+    beam.scaling.set(diam*.83,h,diam*.83);beam.position.set(d.x,y+h/2,d.y);beam.material.alpha=.78+.14*pulse;
+    selection.material.emissiveColor=C('#00c4ed').scale(.88+.12*pulse);
+    const offset=camera.getDirection(B.Axis.Y).scale(Math.max(27*s,diam*.72));
+    selectedLabel.position.copyFrom(selection.position).addInPlace(offset);
+    selectedLabel.position.y+=Math.min(h*.78,88*s);
+    selectedLabel.scaling.setAll(s*(d.kind==='hub'?148:120)/8);
+  }
+  function cable(d, u, field, category, points) {
+    const material = mat('cable-' + field + '-' + d.id, '#619d92'); material.emissiveColor = new B.Color3(.1, .1, .1);
+    const mesh = B.MeshBuilder.CreateTube('route-' + field + '-' + d.id + '-' + category, { path: points.map(p => new B.Vector3(...p)), radius: category === 'wifi' ? .045 : .065, tessellation: 4, updatable: true }, scene);
+    mesh.material = material; mesh.isPickable = false; cables.push({ d, u, field, category, points, mesh, material });
+  }
+  function pathFor(d,u,field,t){
+    const A=[d.x,Y(d),d.y],Z=[u.x,Y(u),u.y],p=field==='power';
+    if(t!=null)return [t,t+1/12].map(v=>A.map((a,i)=>a+(Z[i]-a)*v));
+    const air=d.kind==='ap',local=u.kind==='tap'&&u.h>0;
+    const y=air?3.58+10*state.spread:local?4*state.spread+.12:p?-.74-6*state.spread:-.34-3*state.spread;
+    const row=air?7:(p&&['tap','outlet'].includes(u.kind)||u.kind==='hub'&&d.kind==='pc')?u.y:p?30:8;
+    if(u.kind==='tap'){Z[0]+=(equipment.filter(x=>x.power===u.id).indexOf(d)-(u.ports-1)/2)*.196;Z[1]+=.13}
+    const points=[A,[d.x,y,d.y],[d.x,y,row],[Z[0],y,row],[Z[0],y,u.y],Z];
+    if(state.underOnly)for(const a of points)a[1]=Math.min(-.04,a[1]);
+    for(let i=1;i<points.length;i++)if(points[i].every((v,j)=>v===points[i-1][j]))points[i][1]+=.001*i;
+    return points;
+  }
+  for(const d of equipment)for(const field of ['up','power']){
+    const u=byId[d[field]];if(!u)continue;
+    const wifi=d.wifi&&field==='up';
+    for(let i=0;i<(wifi?12:1);i+=2){
+      const t=wifi?i/12:null;
+      cable(d,u,field,wifi?'wifi':d.kind==='ap'?'ceiling':field==='power'?'power':'lan',pathFor(d,u,field,t));
+      cables.at(-1).t=t;
+    }
+  }
+  function reshape(c){
+    if(c.spread===state.spread&&c.under===state.underOnly)return;
+    c.spread=state.spread;c.under=state.underOnly;c.segs=null;
+    c.points=pathFor(c.d,c.u,c.field,c.t);
+    B.MeshBuilder.CreateTube(c.mesh.name,{path:c.points.map(a=>new B.Vector3(...a)),instance:c.mesh},scene);
+  }
+  function home() {
+    camera.setTarget(new B.Vector3(87, 0, 22)); camera.radius = Math.max(125,228*engine.getRenderHeight()/engine.getRenderWidth());
+    camera.alpha = -Math.PI / 2.1; camera.beta = state.iso ? (state.mode==='outside'?1.32:1.08) : .025;
+  }
+  function focus(id) { const d = byId[id]; if (!d) return; camera.setTarget(new B.Vector3(d.x, Y(d), d.y + (d.kind === 'hub' ? 3 : 0))); camera.radius = (d.kind === 'pc' ? 15 : ['tap','outlet'].includes(d.kind) ? 13 : 36)+state.spread*18; }
+  function update() {
+    const related = {};
+    for (const field of ['up', 'power']) {
+      related[field] = new Set(equipment.filter(d => chain(d.id, field).includes(state.selected)).map(d => d.id).concat(chain(state.selected, field)));
+    }
+    floorMat.diffuseTexture=state.decor?carpet:null;
+    floorMat.alpha=state.floor?(state.decor ? .39 : .13):1;
+    decor.forEach(m=>m.setEnabled(state.decor&&!state.underOnly));
+    flow.length=0;
+    const showArchitecture = !state.underOnly;
+    structure.forEach(m => m.setEnabled(showArchitecture)); sections();
+    for (const n of nodes) {
+      if (n.model) {
+        n.mesh.position.set(n.d.x, n.d.modelY+offset(n.d), n.d.y);
+        n.mesh.setEnabled(visible(n.d) && !state.underOnly);
+        const tint = C(color(n.d)), needsPatch = n.d.patch === 'missing', marked = affected(n.d) || needsPatch;
+        for (const { material, baseColor } of n.materials) {
+          material.alpha = matches(n.d) ? 1 : .12;
+          const displayedColor = needsPatch && !affected(n.d) ? tint : marked ? B.Color3.Lerp(baseColor, tint, .75) : baseColor;
+          if ('albedoColor' in material) material.albedoColor = displayedColor;
+          else material.diffuseColor = displayedColor;
+          material.emissiveColor = tint.scale(needsPatch ? .32 : n.d.id === state.selected ? .22 : marked ? .12 : 0);
+        }
+        continue;
+      }
+      n.mesh.position.set(n.d.x, Y(n.d) - (n.base ? .28 : 0), n.d.y);
+      n.material.diffuseColor = C(n.d.kind==='tap'&&!multi(n.d)&&!high(n.d)?'#f8faf9':color(n.d)); n.material.emissiveColor = n.d.id === state.selected ? C(color(n.d)).scale(.35) : B.Color3.Black();
+      n.material.alpha = matches(n.d) ? 1 : .1;
+      n.mesh.setEnabled(visible(n.d) && (!state.underOnly || n.d.h < 0));
+    }
+    for (const p of patchMarkers) p.mesh.setEnabled(!state.underOnly && matches(p.d));
+    for (const l of labels) { l.mesh.position.set(l.d.x, Y(l.d) + 1.4, l.d.y); l.mesh.setEnabled(l.wanted=l.d.id!==state.selected && visible(l.d) && matches(l.d) && (!state.underOnly || l.d.h < 0) && (!['tap','outlet','circuit'].includes(l.d.kind) || l.d.id===state.selected || related.power.has(l.d.id))); }
+    for (const c of cables) {
+      const enabled = state.layers[c.category] && (c.field !== 'power' || state.layers.power) && (state.floor || c.category === 'ceiling' || c.category === 'wifi') && (!state.underOnly || !['wifi','ceiling'].includes(c.category));
+
+      const highlight = related[c.field].has(c.d.id) && related[c.field].has(c.u.id), fault = c.field === 'up' && affected(c.d);
+      const branch=c.d.kind==='tap'&&c.u.kind==='tap',issue=branch||fault||simulated(c.u)>c.u.capacity;
+      const pass=state.scope==='all'||state.scope==='problem'&&issue||state.scope==='related'&&highlight||state.scope==='up'&&chain(state.selected,c.field).includes(c.d.id)||state.scope==='down'&&chain(c.u.id,c.field).includes(state.selected);
+      c.mesh.setEnabled(!!(enabled&&pass));if(!enabled||!pass)continue;
+      reshape(c);
+      const hex=c.field==='power'?(simulated(c.u)>c.u.capacity?'#d94037':branch?'#eb7921':highlight?'#ba832e':'#383d47'):fault?'#e55243':'#178d93';
+      c.material.diffuseColor = C(hex); c.material.emissiveColor = C(hex).scale(highlight ? .53 : .08); c.material.alpha = highlight || issue || state.scope!=='all' ? 1 : .24;
+      if(highlight && c.category!=='wifi' && flow.length<40 && !reducedMotion){
+        if(!c.segs){
+          const path=c.points.map(p=>new B.Vector3(...p));c.length=0;c.segs=[];
+          for(let j=1;j<path.length;j++){const n=B.Vector3.Distance(path[j-1],path[j]);if(n>.001){c.segs.push([path[j-1],path[j],n]);c.length+=n}}
+        }
+        if(c.length) flow.push(c);
+      }
+    }
+    while(sparks.length<flow.length){
+      const m=B.MeshBuilder.CreateSphere('signal',{diameter:.24,segments:6},scene);m.material=sparkMat;m.isPickable=false;sparks.push(m);
+    }
+    sparks.forEach((m,i)=>m.setEnabled(i<flow.length));
+    const d=byId[state.selected],active=visible(d)&&(!state.underOnly||d.h<0);
+    selection.position.set(d.x,state.underOnly||state.spread>0?Y(d)+.23:Math.max(.14,Y(d)+.32),d.y);rim.position.copyFrom(selection.position);
+    for(const m of [selection,rim,beam,selectedLabel])m.setEnabled(active);
+    panel.setEnabled(active&&d.kind==='hub'&&!state.underOnly);panel.position.set(d.x,.08,d.y);
+    selectedLabel.material.diffuseTexture.drawText(d.id+(d.panel?'  /  '+d.panel:''),null,65,'bold 50px sans-serif','#9dffff','#003c50',true);
+    halo.position.set(byId['HUB-A'].x, Y(byId['HUB-A']), byId['HUB-A'].y); halo.setEnabled(state.failed);
+    document.getElementById('mapnote').textContent = '左ドラッグ：回転 / 右ドラッグ：移動 / ホイール：拡大。' + (modelStatus.pending ? '3Dモデルを読み込み中…' : modelStatus.errors.length ? '一部の3Dモデルを読み込めませんでした。' : '水色の柱は選択中の機器です。') + ' 配線は登録位置で表示（デモ用の経路）。';
+    engine.resize();
+  }
+  const embedded={"desktoppcL.glb":"Z2xURgIAAADQMwAAbBsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Iktocm9ub3MgZ2xURiBCbGVuZGVyIEkvTyB2MS42LjE2IiwidmVyc2lvbiI6IjIuMCJ9LCJzY2VuZSI6MCwic2NlbmVzIjpbeyJuYW1lIjoiU2NlbmUiLCJub2RlcyI6WzAsMSwyLDMsNCw1LDYsNyw4LDksMTAsMTEsMTIsMTNdfV0sIm5vZGVzIjpbeyJuYW1lIjoicm9vdCIsInRyYW5zbGF0aW9uIjpbLTAuNTcyNTcxMDM5MTk5ODI5MSwwLjIzMTI2MTQ3Njg3NDM1MTUsMF19LHsibmFtZSI6InJvb3QuMDAxIiwidHJhbnNsYXRpb24iOlstMC41NzI1NzEwMzkxOTk4MjkxLDAuMjMxMjYxNDc2ODc0MzUxNSwwXX0seyJuYW1lIjoiTGlnaHQuMDAxIiwicm90YXRpb24iOlswLjE2OTA3NTc1NzI2NTA5MDk0LDAuNzU1ODgwMzU1ODM0OTYwOSwtMC4yNzIxNzEzNzgxMzU2ODExNSwwLjU3MDk0NzUyNzg4NTQzN10sInRyYW5zbGF0aW9uIjpbNC4wNzYyNDUzMDc5MjIzNjMsNS45MDM4NjE5OTk1MTE3MTksLTEuMDA1NDUzOTQ0MjA2MjM3OF19LHsibmFtZSI6IkNhbWVyYS4wMDEiLCJyb3RhdGlvbiI6WzAuNDgzNTM2MDM0ODIyNDY0LDAuMzM2ODcxNTk0MTkwNTk3NTMsLTAuMjA4NzAzNjA3MzIwNzg1NTIsMC43ODA0ODI3MDk0MDc4MDY0XSwidHJhbnNsYXRpb24iOls3LjM1ODg5MTQ4NzEyMTU4Miw0Ljk1ODMwOTE3MzU4Mzk4NCw2LjkyNTc5MDc4Njc0MzE2NF19LHsibmFtZSI6IkxpZ2h0Iiwicm90YXRpb24iOlswLjE2OTA3NTc1NzI2NTA5MDk0LDAuNzU1ODgwMzU1ODM0OTYwOSwtMC4yNzIxNzEzNzgxMzU2ODExNSwwLjU3MDk0NzUyNzg4NTQzN10sInRyYW5zbGF0aW9uIjpbNC4wNzYyNDUzMDc5MjIzNjMsNS45MDM4NjE5OTk1MTE3MTksLTEuMDA1NDUzOTQ0MjA2MjM3OF19LHsibmFtZSI6IkNhbWVyYSIsInJvdGF0aW9uIjpbMC40ODM1MzYwMzQ4MjI0NjQsMC4zMzY4NzE1OTQxOTA1OTc1MywtMC4yMDg3MDM2MDczMjA3ODU1MiwwLjc4MDQ4MjcwOTQwNzgwNjRdLCJ0cmFuc2xhdGlvbiI6WzcuMzU4ODkxNDg3MTIxNTgyLDQuOTU4MzA5MTczNTgzOTg0LDYuOTI1NzkwNzg2NzQzMTY0XX0seyJtZXNoIjowLCJuYW1lIjoiZGVza3RvcHBjTDAxIiwic2NhbGUiOlswLjMwNzIxODc2MDI1MTk5ODksMC4xNjYxMjY4MzIzNjU5ODk2OSwwLjAxMTAxMTQ1ODAwMjAzMDg1XSwidHJhbnNsYXRpb24iOlswLjAwNzAwMzAwOTMxOTMwNTQyLDAuMjc3OTE1NzE2MTcxMjY0NjUsLTAuMDE4NjA3NDU2MjM3MDc3NzEzXX0seyJtZXNoIjoxLCJuYW1lIjoiZGVza3RvcHBjTDAyIiwic2NhbGUiOlswLjA2MDEzMzYzMjI3MjQ4MTkyLC0wLjE4NTI1MDg5MzIzNTIwNjYsMC4xODczNDgxNzIwNjg1OTU5XSwidHJhbnNsYXRpb24iOlstMC40NDA1ODM1MjcwODgxNjUzLDAuMTg0NDA1MjY3MjM4NjE2OTQsMC4wMzM4NzAzMzkzOTM2MTU3Ml19LHsibWVzaCI6MiwibmFtZSI6ImRlc2t0b3BwY0wwMyIsInNjYWxlIjpbLTAuMDk0NjI2MDk4ODcxMjMxMDgsLTAuMDExODAzMzMzNjQ3NTQ5MTUyLDAuMDg4OTY2NzI3MjU2Nzc0OV0sInRyYW5zbGF0aW9uIjpbMC4wMDA1NzQ4MjcxOTQyMTM4NjcyLC0wLjAwNDM2MjUzODQ1NjkxNjgwOSwtMC4wMTg2MjM0NzEyNjAwNzA4XX0seyJtZXNoIjozLCJuYW1lIjoiZGVza3RvcHBjTDA0Iiwicm90YXRpb24iOlswLjA1OTk3MzA4MzQzNjQ4OTEwNSwwLDAsMC45OTgxOTk5OTkzMzI0MjhdLCJzY2FsZSI6Wy0wLjA1NzI4Njg2MjI4Mzk0NTA4NCwwLjAwODE5ODc2MDQ0OTg4NjMyMiwwLjA3OTM5OTAwNDU3ODU5MDRdLCJ0cmFuc2xhdGlvbiI6WzAuMjM1NzEzMTI0Mjc1MjA3NTIsLTAuMDA5MDc5ODg1NjY5MDUyNiwwLjIyNzY5NTczMzMwODc5MjExXX0seyJtZXNoIjo0LCJuYW1lIjoiZGVza3RvcHBjTDA1Iiwic2NhbGUiOlstMC4wMzU3MzM2MTc4NDIxOTc0MiwtMC4xMzgxNTk5NDU2MDcxODUzNiwtMC4wMTU2NTkzNzEzOTA5Mzg3Nl0sInRyYW5zbGF0aW9uIjpbMC4wMDQyMzEzMzM3MzI2MDQ5ODA1LDAuMTI4ODUxNTAzMTMzNzczOCwtMC4wMzM0NDIyMzY0ODMwOTcwNzZdfSx7Im1lc2giOjUsIm5hbWUiOiJkZXNrdG9wcGNMMDYiLCJyb3RhdGlvbiI6WzAuMDU5OTczMDgzNDM2NDg5MTA1LDAsMCwwLjk5ODE5OTk5OTMzMjQyOF0sInNjYWxlIjpbLTAuMzI1NTcxODk0NjQ1NjkwOSwwLjAwODE5ODc1OTUxODU2Mzc0NywwLjEyNTYzMzg1MDY5MzcwMjddLCJ0cmFuc2xhdGlvbiI6Wy0wLjAwOTIxODkwNzkxNTA1NTc1MiwtMC4wMTc1MjIzMzg3Nzc3ODA1MzMsMC4yMjYwNzYzMDQ5MTI1NjcxNF19LHsibWVzaCI6NiwibmFtZSI6ImRlc2t0b3BwY0wwNyIsInJvdGF0aW9uIjpbMC4wNTk5NzMwODM0MzY0ODkxMDUsMCwwLDAuOTk4MTk5OTk5MzMyNDI4XSwic2NhbGUiOlstMC4yMjU2NjYyNTQ3NTg4MzQ4NCwwLjAwODE5ODc2MDQ0OTg4NjMyMiwwLjA3OTM5OTAwNDU3ODU5MDRdLCJ0cmFuc2xhdGlvbiI6Wy0wLjA4MzUyOTU0Njg1Njg4MDE5LC0wLjAwOTA3OTg4NTY2OTA1MjYsMC4yMjc2OTU3MzMzMDg3OTIxMV19LHsibWVzaCI6NywibmFtZSI6ImRlc2t0b3BwY0wwOCIsInNjYWxlIjpbMC4yODI2OTcxNDExNzA1MDE3LDAuMTUzNDQwMzg2MDU2OTAwMDIsMC4wMTEwMTE0NTgwMDIwMzA4NV0sInRyYW5zbGF0aW9uIjpbMC4wMDU3ODk2ODUwNjMwNjQwOTgsMC4yNzUzNTExMzY5MjI4MzYzLC0wLjAxMTQxMDQzMzc5OTAyODM5N119XSwibWF0ZXJpYWxzIjpbeyJkb3VibGVTaWRlZCI6dHJ1ZSwibmFtZSI6Ik1hdGVyaWFsLjAwMSIsInBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzAuMTQyODU2NDQ4ODg4Nzc4NywwLjEzNjM5ODk0MTI3ODQ1NzY0LDAuMTQyMTAwNjYxOTkzMDI2NzMsMV0sIm1ldGFsbGljRmFjdG9yIjowLCJyb3VnaG5lc3NGYWN0b3IiOjAuNX19LHsiZG91YmxlU2lkZWQiOnRydWUsIm5hbWUiOiJNYXRlcmlhbC4wMDMiLCJwYnJNZXRhbGxpY1JvdWdobmVzcyI6eyJiYXNlQ29sb3JGYWN0b3IiOlswLDAsMCwxXSwibWV0YWxsaWNGYWN0b3IiOjAsInJvdWdobmVzc0ZhY3RvciI6MC41fX1dLCJtZXNoZXMiOlt7Im5hbWUiOiJDdWJlIiwicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MCwiTk9STUFMIjoxLCJURVhDT09SRF8wIjoyfSwiaW5kaWNlcyI6MywibWF0ZXJpYWwiOjB9XX0seyJuYW1lIjoiQ3ViZS4wMDEiLCJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjo0LCJOT1JNQUwiOjUsIlRFWENPT1JEXzAiOjZ9LCJpbmRpY2VzIjozLCJtYXRlcmlhbCI6MH1dfSx7Im5hbWUiOiJDdWJlLjAwMiIsInByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjcsIk5PUk1BTCI6OCwiVEVYQ09PUkRfMCI6OX0sImluZGljZXMiOjMsIm1hdGVyaWFsIjowfV19LHsibmFtZSI6IkN1YmUuMDAzIiwicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MTAsIk5PUk1BTCI6MTEsIlRFWENPT1JEXzAiOjEyfSwiaW5kaWNlcyI6MywibWF0ZXJpYWwiOjB9XX0seyJuYW1lIjoiQ3ViZS4wMDQiLCJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjoxMywiTk9STUFMIjoxNCwiVEVYQ09PUkRfMCI6MTV9LCJpbmRpY2VzIjozfV19LHsibmFtZSI6IkN1YmUuMDA1IiwicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MTYsIk5PUk1BTCI6MTcsIlRFWENPT1JEXzAiOjE4fSwiaW5kaWNlcyI6M31dfSx7Im5hbWUiOiJDdWJlLjAwNiIsInByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjE5LCJOT1JNQUwiOjIwLCJURVhDT09SRF8wIjoyMX0sImluZGljZXMiOjMsIm1hdGVyaWFsIjowfV19LHsibmFtZSI6IkN1YmUuMDA3IiwicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MjIsIk5PUk1BTCI6MjMsIlRFWENPT1JEXzAiOjI0fSwiaW5kaWNlcyI6MywibWF0ZXJpYWwiOjF9XX1dLCJhY2Nlc3NvcnMiOlt7ImJ1ZmZlclZpZXciOjAsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwibWF4IjpbMSwxLDFdLCJtaW4iOlstMSwtMSwtMV0sInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoxLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoyLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMyIn0seyJidWZmZXJWaWV3IjozLCJjb21wb25lbnRUeXBlIjo1MTIzLCJjb3VudCI6MzYsInR5cGUiOiJTQ0FMQVIifSx7ImJ1ZmZlclZpZXciOjQsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwibWF4IjpbMSwxLDFdLCJtaW4iOlstMSwtMSwtMV0sInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3Ijo1LCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3Ijo2LCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMyIn0seyJidWZmZXJWaWV3Ijo3LCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsIm1heCI6WzEsMSwxXSwibWluIjpbLTEsLTEsLTFdLCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6OCwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6OSwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMiJ9LHsiYnVmZmVyVmlldyI6MTAsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwibWF4IjpbMSwxLDFdLCJtaW4iOlstMSwtMSwtMV0sInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoxMSwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6MTIsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwidHlwZSI6IlZFQzIifSx7ImJ1ZmZlclZpZXciOjEzLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsIm1heCI6WzEsMSwxXSwibWluIjpbLTEsLTEsLTFdLCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6MTQsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjE1LCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMyIn0seyJidWZmZXJWaWV3IjoxNiwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJtYXgiOlsxLDEsMV0sIm1pbiI6Wy0xLC0xLC0xXSwidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjE3LCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoxOCwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMiJ9LHsiYnVmZmVyVmlldyI6MTksImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwibWF4IjpbMSwxLDFdLCJtaW4iOlstMSwtMSwtMV0sInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoyMCwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6MjEsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwidHlwZSI6IlZFQzIifSx7ImJ1ZmZlclZpZXciOjIyLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsIm1heCI6WzEsMSwxXSwibWluIjpbLTEsLTEsLTFdLCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6MjMsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjI0LCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMyIn1dLCJidWZmZXJWaWV3cyI6W3siYnVmZmVyIjowLCJieXRlTGVuZ3RoIjoyODgsImJ5dGVPZmZzZXQiOjB9LHsiYnVmZmVyIjowLCJieXRlTGVuZ3RoIjoyODgsImJ5dGVPZmZzZXQiOjI4OH0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjE5MiwiYnl0ZU9mZnNldCI6NTc2fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6NzIsImJ5dGVPZmZzZXQiOjc2OH0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjI4OCwiYnl0ZU9mZnNldCI6ODQwfSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjoxMTI4fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MTkyLCJieXRlT2Zmc2V0IjoxNDE2fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjoxNjA4fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjoxODk2fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MTkyLCJieXRlT2Zmc2V0IjoyMTg0fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjoyMzc2fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjoyNjY0fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MTkyLCJieXRlT2Zmc2V0IjoyOTUyfSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjozMTQ0fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjozNDMyfSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MTkyLCJieXRlT2Zmc2V0IjozNzIwfSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjozOTEyfSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0Ijo0MjAwfSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MTkyLCJieXRlT2Zmc2V0Ijo0NDg4fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0Ijo0NjgwfSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0Ijo0OTY4fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MTkyLCJieXRlT2Zmc2V0Ijo1MjU2fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0Ijo1NDQ4fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0Ijo1NzM2fSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MTkyLCJieXRlT2Zmc2V0Ijo2MDI0fV0sImJ1ZmZlcnMiOlt7ImJ5dGVMZW5ndGgiOjYyMTZ9XX1IGAAAQklOAAAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAwD4AAIA/AAAAPgAAgD4AAMA+AAAAAAAAID8AAIA/AAAgPwAAAAAAAGA/AACAPgAAwD4AAEA/AAAAPgAAAD8AAMA+AABAPwAAID8AAEA/AAAgPwAAQD8AAGA/AAAAPwAAwD4AAIA+AADAPgAAgD4AAMA+AACAPgAAID8AAIA+AAAgPwAAgD4AACA/AACAPgAAwD4AAAA/AADAPgAAAD8AAMA+AAAAPwAAID8AAAA/AAAgPwAAAD8AACA/AAAAPwAAAwAJAAAACQAGAAgACgAVAAgAFQATABQAFwARABQAEQAOAA0ADwAEAA0ABAACAAcAEgAMAAcADAABABYACwAFABYABQAQAAAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAwD4AAIA/AAAAPgAAgD4AAMA+AAAAAAAAID8AAIA/AAAgPwAAAAAAAGA/AACAPgAAwD4AAEA/AAAAPgAAAD8AAMA+AABAPwAAID8AAEA/AAAgPwAAQD8AAGA/AAAAPwAAwD4AAIA+AADAPgAAgD4AAMA+AACAPgAAID8AAIA+AAAgPwAAgD4AACA/AACAPgAAwD4AAAA/AADAPgAAAD8AAMA+AAAAPwAAID8AAAA/AAAgPwAAAD8AACA/AAAAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAwD4AAIA/AAAAPgAAgD4AAMA+AAAAAAAAID8AAIA/AAAgPwAAAAAAAGA/AACAPgAAwD4AAEA/AAAAPgAAAD8AAMA+AABAPwAAID8AAEA/AAAgPwAAQD8AAGA/AAAAPwAAwD4AAIA+AADAPgAAgD4AAMA+AACAPgAAID8AAIA+AAAgPwAAgD4AACA/AACAPgAAwD4AAAA/AADAPgAAAD8AAMA+AAAAPwAAID8AAAA/AAAgPwAAAD8AACA/AAAAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAwD4AAIA/AAAAPgAAgD4AAMA+AAAAAAAAID8AAIA/AAAgPwAAAAAAAGA/AACAPgAAwD4AAEA/AAAAPgAAAD8AAMA+AABAPwAAID8AAEA/AAAgPwAAQD8AAGA/AAAAPwAAwD4AAIA+AADAPgAAgD4AAMA+AACAPgAAID8AAIA+AAAgPwAAgD4AACA/AACAPgAAwD4AAAA/AADAPgAAAD8AAMA+AAAAPwAAID8AAAA/AAAgPwAAAD8AACA/AAAAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAwD4AAIA/AAAAPgAAgD4AAMA+AAAAAAAAID8AAIA/AAAgPwAAAAAAAGA/AACAPgAAwD4AAEA/AAAAPgAAAD8AAMA+AABAPwAAID8AAEA/AAAgPwAAQD8AAGA/AAAAPwAAwD4AAIA+AADAPgAAgD4AAMA+AACAPgAAID8AAIA+AAAgPwAAgD4AACA/AACAPgAAwD4AAAA/AADAPgAAAD8AAMA+AAAAPwAAID8AAAA/AAAgPwAAAD8AACA/AAAAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAwD4AAIA/AAAAPgAAgD4AAMA+AAAAAAAAID8AAIA/AAAgPwAAAAAAAGA/AACAPgAAwD4AAEA/AAAAPgAAAD8AAMA+AABAPwAAID8AAEA/AAAgPwAAQD8AAGA/AAAAPwAAwD4AAIA+AADAPgAAgD4AAMA+AACAPgAAID8AAIA+AAAgPwAAgD4AACA/AACAPgAAwD4AAAA/AADAPgAAAD8AAMA+AAAAPwAAID8AAAA/AAAgPwAAAD8AACA/AAAAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAwD4AAIA/AAAAPgAAgD4AAMA+AAAAAAAAID8AAIA/AAAgPwAAAAAAAGA/AACAPgAAwD4AAEA/AAAAPgAAAD8AAMA+AABAPwAAID8AAEA/AAAgPwAAQD8AAGA/AAAAPwAAwD4AAIA+AADAPgAAgD4AAMA+AACAPgAAID8AAIA+AAAgPwAAgD4AACA/AACAPgAAwD4AAAA/AADAPgAAAD8AAMA+AAAAPwAAID8AAAA/AAAgPwAAAD8AACA/AAAAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgL8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgL8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAPwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAPwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAAAAAAIC/AAAAgAAAAAAAAAAAAACAvwAAgD8AAAAAAAAAgAAAAAAAAAAAAACAvwAAAAAAAIA/AAAAgAAAgD8AAAAAAAAAgAAAwD4AAIA/AAAAPgAAgD4AAMA+AAAAAAAAID8AAIA/AAAgPwAAAAAAAGA/AACAPgAAwD4AAEA/AAAAPgAAAD8AAMA+AABAPwAAID8AAEA/AAAgPwAAQD8AAGA/AAAAPwAAwD4AAIA+AADAPgAAgD4AAMA+AACAPgAAID8AAIA+AAAgPwAAgD4AACA/AACAPgAAwD4AAAA/AADAPgAAAD8AAMA+AAAAPwAAID8AAAA/AAAgPwAAAD8AACA/AAAAPw==","nootbookpcL.glb":"Z2xURgIAAAAsIgAAyBIAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Iktocm9ub3MgZ2xURiBCbGVuZGVyIEkvTyB2MS42LjE2IiwidmVyc2lvbiI6IjIuMCJ9LCJzY2VuZSI6MCwic2NlbmVzIjpbeyJuYW1lIjoiU2NlbmUiLCJub2RlcyI6WzAsMSwyLDMsNCw1LDZdfV0sIm5vZGVzIjpbeyJuYW1lIjoiTGlnaHQiLCJyb3RhdGlvbiI6WzAuMTY5MDc1NzU3MjY1MDkwOTQsMC43NTU4ODAzNTU4MzQ5NjA5LC0wLjI3MjE3MTM3ODEzNTY4MTE1LDAuNTcwOTQ3NTI3ODg1NDM3XSwidHJhbnNsYXRpb24iOls0LjA3NjI0NTMwNzkyMjM2Myw1LjkwMzg2MTk5OTUxMTcxOSwtMS4wMDU0NTM5NDQyMDYyMzc4XX0seyJuYW1lIjoiQ2FtZXJhIiwicm90YXRpb24iOlswLjQ4MzUzNjAzNDgyMjQ2NCwwLjMzNjg3MTU5NDE5MDU5NzUzLC0wLjIwODcwMzYwNzMyMDc4NTUyLDAuNzgwNDgyNzA5NDA3ODA2NF0sInRyYW5zbGF0aW9uIjpbNy4zNTg4OTE0ODcxMjE1ODIsNC45NTgzMDkxNzM1ODM5ODQsNi45MjU3OTA3ODY3NDMxNjRdfSx7Im1lc2giOjAsIm5hbWUiOiJub3RlYm9va3BjTDAxIiwic2NhbGUiOlswLjE4MjMwODYyOTE1NTE1OSwwLjAwOTY2MTU5MzQ3NDQ0NzcyNywtMC4xMTYyMzc4Nzg3OTk0Mzg0OF0sInRyYW5zbGF0aW9uIjpbLTAuMDAwNDM3NDI3MzEyMTM1Njk2NCwwLjAwNzg0NjE1MjQwOTkxMTE1NiwwLjEyMzI2Mzg5NTUxMTYyNzJdfSx7Im1lc2giOjEsIm5hbWUiOiJub3RlYm9va3BjTDAzIiwicm90YXRpb24iOlstMC4xNTkwODgzODgwODUzNjUzLDAsMCwwLjk4NzI2NDMzNTE1NTQ4NzFdLCJzY2FsZSI6WzAuMTc5NjY0Nzc1NzI5MTc5MzgsMC4xMDcwNDg4NjE2ODI0MTUwMSwtMC4wMDMyNDIzNDMxOTg1MDgwMjRdLCJ0cmFuc2xhdGlvbiI6Wy0wLjAwMDg5MzM1NjUxMTM2OTM0NzYsMC4xMDcwODE3MTEyOTIyNjY4NSwtMC4wMTQ1MTQwMjE1NzU0NTA4OTddfSx7Im1lc2giOjIsIm5hbWUiOiJub3RlYm9va3BjTDAyIiwic2NhbGUiOlstMC4xNjQ4MDQ5MzU0NTUzMjIyNywwLjAwNzIxMDg0MDAwNTQyNzU5OSwtMC4wNTc4MjMzMzAxNjM5NTU2OV0sInRyYW5zbGF0aW9uIjpbMCwwLjAxMzQ2MzEzNjc0MDAyODg1OCwwLjA5ODExMTE3NTAwMDY2NzU3XX0seyJtZXNoIjozLCJuYW1lIjoibm90ZWJvb2twY0wwNSIsInJvdGF0aW9uIjpbLTAuMTU5MDg4Mzg4MDg1MzY1MywwLDAsMC45ODcyNjQzMzUxNTU0ODcxXSwic2NhbGUiOlswLjE2MjkxNTc4MTE0MDMyNzQ1LDAuMDk1MTc5MzQxNzMzNDU1NjYsLTAuMDAzMjA0OTUxNzYxMjkwNDMxXSwidHJhbnNsYXRpb24iOlstMC4wMDA4OTMzNTY1MTEzNjkzNDc2LDAuMTEzMjY2MTcwMDI0ODcxODMsLTAuMDEzNTg3MTc0OTM3MTI5MDJdfSx7Im1lc2giOjQsIm5hbWUiOiJub3RlYm9va3BjTDA0Iiwic2NhbGUiOlstMC4wMzg1MTgwODYwNzU3ODI3NzYsMC4wMDcyMTA4NDAwMDU0Mjc1OTksLTAuMDI2MDM0NzU3NDk0OTI2NDUzXSwidHJhbnNsYXRpb24iOlswLDAuMDEzNDYzMTM2NzQwMDI4ODU4LDAuMTg5NTkxMzE4MzY4OTExNzRdfV0sIm1hdGVyaWFscyI6W3siZG91YmxlU2lkZWQiOnRydWUsIm5hbWUiOiJNYXRlcmlhbCIsInBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzAuODAwMDAwMDExOTIwOTI5LDAuODAwMDAwMDExOTIwOTI5LDAuODAwMDAwMDExOTIwOTI5LDFdLCJtZXRhbGxpY0ZhY3RvciI6MCwicm91Z2huZXNzRmFjdG9yIjowLjQwMDAwMDAwNTk2MDQ2NDV9fSx7ImRvdWJsZVNpZGVkIjp0cnVlLCJuYW1lIjoiTWF0ZXJpYWwuMDAxIiwicGJyTWV0YWxsaWNSb3VnaG5lc3MiOnsiYmFzZUNvbG9yRmFjdG9yIjpbMC4wNjU3Njk0OTM1Nzk4NjQ1LDAuMDY1NzY5NDkzNTc5ODY0NSwwLjA2NTc2OTQ5MzU3OTg2NDUsMV0sIm1ldGFsbGljRmFjdG9yIjowLCJyb3VnaG5lc3NGYWN0b3IiOjAuNX19LHsiZG91YmxlU2lkZWQiOnRydWUsIm5hbWUiOiJNYXRlcmlhbC4wMDIiLCJwYnJNZXRhbGxpY1JvdWdobmVzcyI6eyJiYXNlQ29sb3JGYWN0b3IiOlswLDAsMCwxXSwibWV0YWxsaWNGYWN0b3IiOjAsInJvdWdobmVzc0ZhY3RvciI6MC41fX0seyJkb3VibGVTaWRlZCI6dHJ1ZSwibmFtZSI6Ik1hdGVyaWFsLjAwMyIsInBick1ldGFsbGljUm91Z2huZXNzIjp7ImJhc2VDb2xvckZhY3RvciI6WzAuMDY1NzY5NDkzNTc5ODY0NSwwLjA2NTc2OTQ5MzU3OTg2NDUsMC4wNjU3Njk0OTM1Nzk4NjQ1LDFdLCJtZXRhbGxpY0ZhY3RvciI6MCwicm91Z2huZXNzRmFjdG9yIjowLjV9fV0sIm1lc2hlcyI6W3sibmFtZSI6IkN1YmUuMDAxIiwicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MCwiTk9STUFMIjoxLCJURVhDT09SRF8wIjoyfSwiaW5kaWNlcyI6M31dfSx7Im5hbWUiOiJDdWJlLjAwMiIsInByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjQsIk5PUk1BTCI6NSwiVEVYQ09PUkRfMCI6Nn0sImluZGljZXMiOjMsIm1hdGVyaWFsIjowfV19LHsibmFtZSI6IkN1YmUuMDAzIiwicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6NywiTk9STUFMIjo4LCJURVhDT09SRF8wIjo5fSwiaW5kaWNlcyI6MywibWF0ZXJpYWwiOjF9XX0seyJuYW1lIjoiQ3ViZS4wMDQiLCJwcmltaXRpdmVzIjpbeyJhdHRyaWJ1dGVzIjp7IlBPU0lUSU9OIjoxMCwiTk9STUFMIjoxMSwiVEVYQ09PUkRfMCI6MTJ9LCJpbmRpY2VzIjozLCJtYXRlcmlhbCI6Mn1dfSx7Im5hbWUiOiJDdWJlLjAwNSIsInByaW1pdGl2ZXMiOlt7ImF0dHJpYnV0ZXMiOnsiUE9TSVRJT04iOjEzLCJOT1JNQUwiOjE0LCJURVhDT09SRF8wIjoxNX0sImluZGljZXMiOjMsIm1hdGVyaWFsIjozfV19XSwiYWNjZXNzb3JzIjpbeyJidWZmZXJWaWV3IjowLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsIm1heCI6WzEsMSwxXSwibWluIjpbLTEsLTEsLTFdLCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6MSwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6MiwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMiJ9LHsiYnVmZmVyVmlldyI6MywiY29tcG9uZW50VHlwZSI6NTEyMywiY291bnQiOjM2LCJ0eXBlIjoiU0NBTEFSIn0seyJidWZmZXJWaWV3Ijo0LCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsIm1heCI6WzEsMSwxXSwibWluIjpbLTEsLTEsLTFdLCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6NSwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6NiwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMiJ9LHsiYnVmZmVyVmlldyI6NywiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJtYXgiOlsxLDEsMV0sIm1pbiI6Wy0xLC0xLC0xXSwidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjgsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjksImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwidHlwZSI6IlZFQzIifSx7ImJ1ZmZlclZpZXciOjEwLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsIm1heCI6WzEsMSwxXSwibWluIjpbLTEsLTEsLTFdLCJ0eXBlIjoiVkVDMyJ9LHsiYnVmZmVyVmlldyI6MTEsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoyNCwidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjEyLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMyIn0seyJidWZmZXJWaWV3IjoxMywiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJtYXgiOlsxLDEsMV0sIm1pbiI6Wy0xLC0xLC0xXSwidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjE0LCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MjQsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoxNSwiY29tcG9uZW50VHlwZSI6NTEyNiwiY291bnQiOjI0LCJ0eXBlIjoiVkVDMiJ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjowfSx7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6Mjg4LCJieXRlT2Zmc2V0IjoyODh9LHsiYnVmZmVyIjowLCJieXRlTGVuZ3RoIjoxOTIsImJ5dGVPZmZzZXQiOjU3Nn0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjcyLCJieXRlT2Zmc2V0Ijo3Njh9LHsiYnVmZmVyIjowLCJieXRlTGVuZ3RoIjoyODgsImJ5dGVPZmZzZXQiOjg0MH0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjI4OCwiYnl0ZU9mZnNldCI6MTEyOH0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjE5MiwiYnl0ZU9mZnNldCI6MTQxNn0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjI4OCwiYnl0ZU9mZnNldCI6MTYwOH0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjI4OCwiYnl0ZU9mZnNldCI6MTg5Nn0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjE5MiwiYnl0ZU9mZnNldCI6MjE4NH0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjI4OCwiYnl0ZU9mZnNldCI6MjM3Nn0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjI4OCwiYnl0ZU9mZnNldCI6MjY2NH0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjE5MiwiYnl0ZU9mZnNldCI6Mjk1Mn0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjI4OCwiYnl0ZU9mZnNldCI6MzE0NH0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjI4OCwiYnl0ZU9mZnNldCI6MzQzMn0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjE5MiwiYnl0ZU9mZnNldCI6MzcyMH1dLCJidWZmZXJzIjpbeyJieXRlTGVuZ3RoIjozOTEyfV19IEgPAABCSU4AAACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAADAPgAAgD8AAAA+AACAPgAAwD4AAAAAAAAgPwAAgD8AACA/AAAAAAAAYD8AAIA+AADAPgAAQD8AAAA+AAAAPwAAwD4AAEA/AAAgPwAAQD8AACA/AABAPwAAYD8AAAA/AADAPgAAgD4AAMA+AACAPgAAwD4AAIA+AAAgPwAAgD4AACA/AACAPgAAID8AAIA+AADAPgAAAD8AAMA+AAAAPwAAwD4AAAA/AAAgPwAAAD8AACA/AAAAPwAAID8AAAA/AAADAAkAAAAJAAYACAAKABUACAAVABMAFAAXABEAFAARAA4ADQAPAAQADQAEAAIABwASAAwABwAMAAEAFgALAAUAFgAFABAAAACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAADAPgAAgD8AAAA+AACAPgAAwD4AAAAAAAAgPwAAgD8AACA/AAAAAAAAYD8AAIA+AADAPgAAQD8AAAA+AAAAPwAAwD4AAEA/AAAgPwAAQD8AACA/AABAPwAAYD8AAAA/AADAPgAAgD4AAMA+AACAPgAAwD4AAIA+AAAgPwAAgD4AACA/AACAPgAAID8AAIA+AADAPgAAAD8AAMA+AAAAPwAAwD4AAAA/AAAgPwAAAD8AACA/AAAAPwAAID8AAAA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAADAPgAAgD8AAAA+AACAPgAAwD4AAAAAAAAgPwAAgD8AACA/AAAAAAAAYD8AAIA+AADAPgAAQD8AAAA+AAAAPwAAwD4AAEA/AAAgPwAAQD8AACA/AABAPwAAYD8AAAA/AADAPgAAgD4AAMA+AACAPgAAwD4AAIA+AAAgPwAAgD4AACA/AACAPgAAID8AAIA+AADAPgAAAD8AAMA+AAAAPwAAwD4AAAA/AAAgPwAAAD8AACA/AAAAPwAAID8AAAA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAADAPgAAgD8AAAA+AACAPgAAwD4AAAAAAAAgPwAAgD8AACA/AAAAAAAAYD8AAIA+AADAPgAAQD8AAAA+AAAAPwAAwD4AAEA/AAAgPwAAQD8AACA/AABAPwAAYD8AAAA/AADAPgAAgD4AAMA+AACAPgAAwD4AAIA+AAAgPwAAgD4AACA/AACAPgAAID8AAIA+AADAPgAAAD8AAMA+AAAAPwAAwD4AAAA/AAAgPwAAAD8AACA/AAAAPwAAID8AAAA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgD8AAIA/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAvwAAgD8AAIC/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgL8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgL8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAPwAAgD8AAIC/AACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAADAPgAAgD8AAAA+AACAPgAAwD4AAAAAAAAgPwAAgD8AACA/AAAAAAAAYD8AAIA+AADAPgAAQD8AAAA+AAAAPwAAwD4AAEA/AAAgPwAAQD8AACA/AABAPwAAYD8AAAA/AADAPgAAgD4AAMA+AACAPgAAwD4AAIA+AAAgPwAAgD4AACA/AACAPgAAID8AAIA+AADAPgAAAD8AAMA+AAAAPwAAwD4AAAA/AAAgPwAAAD8AACA/AAAAPwAAID8AAAA/","officeDesk3.glb":"Z2xURgIAAACAFQAAFAYAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Iktocm9ub3MgZ2xURiBCbGVuZGVyIEkvTyB2MS42LjE2IiwidmVyc2lvbiI6IjIuMCJ9LCJzY2VuZSI6MCwic2NlbmVzIjpbeyJuYW1lIjoiU2NlbmUiLCJub2RlcyI6WzAsMSwyXX1dLCJub2RlcyI6W3sibWVzaCI6MCwibmFtZSI6IkN1YmUiLCJ0cmFuc2xhdGlvbiI6WzAuNTY4OTg2NTk0Njc2OTcxNCwxLjQzNDU3OTAxNDc3ODEzNzIsMF19LHsibmFtZSI6IkxpZ2h0Iiwicm90YXRpb24iOlswLjE2OTA3NTc1NzI2NTA5MDk0LDAuNzU1ODgwMzU1ODM0OTYwOSwtMC4yNzIxNzEzNzgxMzU2ODExNSwwLjU3MDk0NzUyNzg4NTQzN10sInRyYW5zbGF0aW9uIjpbNC4wNzYyNDUzMDc5MjIzNjMsNS45MDM4NjE5OTk1MTE3MTksLTEuMDA1NDUzOTQ0MjA2MjM3OF19LHsibmFtZSI6IkNhbWVyYSIsInJvdGF0aW9uIjpbMC40ODM1MzYwMzQ4MjI0NjQsMC4zMzY4NzE1OTQxOTA1OTc1MywtMC4yMDg3MDM2MDczMjA3ODU1MiwwLjc4MDQ4MjcwOTQwNzgwNjRdLCJ0cmFuc2xhdGlvbiI6WzcuMzU4ODkxNDg3MTIxNTgyLDQuOTU4MzA5MTczNTgzOTg0LDYuOTI1NzkwNzg2NzQzMTY0XX1dLCJtYXRlcmlhbHMiOlt7ImRvdWJsZVNpZGVkIjp0cnVlLCJuYW1lIjoiTWF0ZXJpYWwiLCJwYnJNZXRhbGxpY1JvdWdobmVzcyI6eyJiYXNlQ29sb3JGYWN0b3IiOlswLjgwMDAwMDAxMTkyMDkyOSwwLjgwMDAwMDAxMTkyMDkyOSwwLjgwMDAwMDAxMTkyMDkyOSwxXSwibWV0YWxsaWNGYWN0b3IiOjAsInJvdWdobmVzc0ZhY3RvciI6MC40MDAwMDAwMDU5NjA0NjQ1fX1dLCJtZXNoZXMiOlt7Im5hbWUiOiJDdWJlIiwicHJpbWl0aXZlcyI6W3siYXR0cmlidXRlcyI6eyJQT1NJVElPTiI6MCwiTk9STUFMIjoxLCJURVhDT09SRF8wIjoyfSwiaW5kaWNlcyI6MywibWF0ZXJpYWwiOjB9XX1dLCJhY2Nlc3NvcnMiOlt7ImJ1ZmZlclZpZXciOjAsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoxMTIsIm1heCI6Wy0wLjIwMDY3MjAzMDQ0ODkxMzU3LC0wLjk3NTE3NTIwMTg5Mjg1MjgsMS4wMjk0ODg4MDE5NTYxNzY4XSwibWluIjpbLTEuMDA3OTU1NTUxMTQ3NDYxLC0xLjQzOTE0NDQ5MjE0OTM1MywtMS4wMTU1MDQ4MzcwMzYxMzI4XSwidHlwZSI6IlZFQzMifSx7ImJ1ZmZlclZpZXciOjEsImNvbXBvbmVudFR5cGUiOjUxMjYsImNvdW50IjoxMTIsInR5cGUiOiJWRUMzIn0seyJidWZmZXJWaWV3IjoyLCJjb21wb25lbnRUeXBlIjo1MTI2LCJjb3VudCI6MTEyLCJ0eXBlIjoiVkVDMiJ9LHsiYnVmZmVyVmlldyI6MywiY29tcG9uZW50VHlwZSI6NTEyMywiY291bnQiOjE2OCwidHlwZSI6IlNDQUxBUiJ9XSwiYnVmZmVyVmlld3MiOlt7ImJ1ZmZlciI6MCwiYnl0ZUxlbmd0aCI6MTM0NCwiYnl0ZU9mZnNldCI6MH0seyJidWZmZXIiOjAsImJ5dGVMZW5ndGgiOjEzNDQsImJ5dGVPZmZzZXQiOjEzNDR9LHsiYnVmZmVyIjowLCJieXRlTGVuZ3RoIjo4OTYsImJ5dGVPZmZzZXQiOjI2ODh9LHsiYnVmZmVyIjowLCJieXRlTGVuZ3RoIjozMzYsImJ5dGVPZmZzZXQiOjM1ODR9XSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MzkyMH1dfVAPAABCSU4A+HxNvhWleb8AAIC/+HxNvhWleb8AAIC/+HxNvhWleb8AAIC/+HxNvgAAgL8AAIC/+HxNvgAAgL8AAIC/+HxNvgAAgL8AAIC/+HxNvhWleb8AAIA/+HxNvhWleb8AAIA/+HxNvhWleb8AAIA/+HxNvgAAgL8AAIA/+HxNvgAAgL8AAIA/+HxNvgAAgL8AAIA/AACAvxWleb8AAIC/AACAvxWleb8AAIC/AACAvxWleb8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvwAAgL8AAIC/AACAvxWleb8AAIA/AACAvxWleb8AAIA/AACAvxWleb8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/AACAvwAAgL8AAIA/H+9uv0mgt79XdH8/H+9uv0mgt79XdH8/H+9uv0mgt79XdH8/H+9uv9drer9XdH8/H+9uv9drer9XdH8/H+9uv9drer9XdH8/H+9uv0mgt7/si3U/H+9uv0mgt7/si3U/H+9uv0mgt7/si3U/H+9uv9drer/si3U/H+9uv9drer/si3U/H+9uv9drer/si3U/WN5Kv0mgt79XdH8/WN5Kv0mgt79XdH8/WN5Kv0mgt79XdH8/WN5Kv9drer9XdH8/WN5Kv9drer9XdH8/WN5Kv9drer9XdH8/WN5Kv0mgt7/si3U/WN5Kv0mgt7/si3U/WN5Kv0mgt7/si3U/WN5Kv9drer/si3U/WN5Kv9drer/si3U/WN5Kv9drer/si3U/sASBv5iVtL/BUHE/sASBv5iVtL/BUHE/sASBv5iVtL/BUHE/sASBv+M1uL/BUHE/sASBv+M1uL/BUHE/sASBv+M1uL/BUHE/sASBv5iVtL9KxoM/sASBv5iVtL9KxoM/sASBv5iVtL9KxoM/sASBv+M1uL9KxoM/sASBv+M1uL9KxoM/sASBv+M1uL9KxoM/bMDjvpiVtL/BUHE/bMDjvpiVtL/BUHE/bMDjvpiVtL/BUHE/bMDjvuM1uL/BUHE/bMDjvuM1uL/BUHE/bMDjvuM1uL/BUHE/bMDjvpiVtL9KxoM/bMDjvpiVtL9KxoM/bMDjvpiVtL9KxoM/bMDjvuM1uL9KxoM/bMDjvuM1uL9KxoM/bMDjvuM1uL9KxoM/aWtuv/d5t7+J1HW/aWtuv/d5t7+J1HW/aWtuvzMfer+J1HW/aWtuvzMfer+J1HW/aWtuv/d5t7/0vH+/aWtuv/d5t7/0vH+/aWtuvzMfer/0vH+/aWtuvzMfer/0vH+/olpKv/d5t7+J1HW/olpKv/d5t7+J1HW/olpKvzMfer+J1HW/olpKvzMfer+J1HW/olpKv/d5t7/0vH+/olpKv/d5t7/0vH+/olpKvzMfer/0vH+/olpKvzMfer/0vH+/1cKAv0ZvtL8Q/IG/1cKAv0ZvtL8Q/IG/1cKAv0ZvtL8Q/IG/1cKAv5EPuL8Q/IG/1cKAv5EPuL8Q/IG/1cKAv5EPuL8Q/IG/1cKAv0ZvtL9MvG2/1cKAv0ZvtL9MvG2/1cKAv0ZvtL9MvG2/1cKAv5EPuL9MvG2/1cKAv5EPuL9MvG2/1cKAv5EPuL9MvG2/ALnivkZvtL8Q/IG/ALnivkZvtL8Q/IG/ALnivkZvtL8Q/IG/ALnivpEPuL8Q/IG/ALnivpEPuL8Q/IG/ALnivpEPuL8Q/IG/ALnivkZvtL9MvG2/ALnivkZvtL9MvG2/ALnivkZvtL9MvG2/ALnivpEPuL9MvG2/ALnivpEPuL9MvG2/ALnivpEPuL9MvG2/AAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAvwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAAAAAAAAgL8AAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAgD8AAACAAACAPwAAAAAAAACAAACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAP//fz8AAACAAACAvwAAAAAAAACAAAAAAP//f78AAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAP//fz8AAACAAACAvwAAAAAAAACAAAAAAP//f78AAACAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAP//fz8AAACAAACAPwAAAAAAAACAAAAAAP//f78AAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAP//fz8AAACAAACAPwAAAAAAAACAAAAAAP//f78AAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAACAvwAAAAAAAACAAAAAAAAAAAAAAIC/AAAAAP//fz8AAACAAACAvwAAAAAAAACAAAAAAP//f78AAACAAAAAAAAAAAAAAIC/AACAvwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAP//fz8AAACAAACAvwAAAAAAAACAAAAAAP//f78AAACAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAP//fz8AAACAAACAPwAAAAAAAACAAAAAAP//f78AAACAAAAAAAAAAAAAAIC/AACAPwAAAAAAAACAAAAAAAAAAAAAAIA/AAAAAP//fz8AAACAAACAPwAAAAAAAACAAAAAAP//f78AAACAAAAAAAAAAAAAAIA/AACAPwAAAAAAAACAAAAgPwAAAD8AACA/AAAAPwAAID8AAAA/AADAPgAAAD8AAMA+AAAAPwAAwD4AAAA/AAAgPwAAgD4AACA/AACAPgAAID8AAIA+AADAPgAAgD4AAMA+AACAPgAAwD4AAIA+AAAgPwAAQD8AACA/AABAPwAAYD8AAAA/AADAPgAAQD8AAAA+AAAAPwAAwD4AAEA/AAAgPwAAgD8AACA/AAAAAAAAYD8AAIA+AADAPgAAgD8AAAA+AACAPgAAwD4AAAAAAADAPgAAgD8AAAA+AACAPgAAwD4AAAAAAAAgPwAAgD8AACA/AAAAAAAAYD8AAIA+AADAPgAAQD8AAAA+AAAAPwAAwD4AAEA/AAAgPwAAQD8AACA/AABAPwAAYD8AAAA/AADAPgAAgD4AAMA+AACAPgAAwD4AAIA+AAAgPwAAgD4AACA/AACAPgAAID8AAIA+AADAPgAAAD8AAMA+AAAAPwAAwD4AAAA/AAAgPwAAAD8AACA/AAAAPwAAID8AAAA/AADAPgAAgD8AAMA+AAAAAAAAAD4AAIA+AAAgPwAAgD8AAGA/AACAPgAAID8AAAAAAADAPgAAQD8AAMA+AABAPwAAAD4AAAA/AAAgPwAAQD8AAGA/AAAAPwAAID8AAEA/AADAPgAAgD4AAMA+AACAPgAAwD4AAIA+AAAgPwAAgD4AACA/AACAPgAAID8AAIA+AADAPgAAAD8AAMA+AAAAPwAAwD4AAAA/AAAgPwAAAD8AACA/AAAAPwAAID8AAAA/AADAPgAAgD8AAMA+AAAAAAAAID8AAIA/AAAgPwAAAAAAAMA+AABAPwAAwD4AAEA/AAAgPwAAQD8AACA/AABAPwAAwD4AAIA+AADAPgAAgD4AACA/AACAPgAAID8AAIA+AADAPgAAAD8AAMA+AAAAPwAAID8AAAA/AAAgPwAAAD8AAMA+AACAPwAAwD4AAAAAAAAAPgAAgD4AACA/AACAPwAAYD8AAIA+AAAgPwAAAAAAAMA+AABAPwAAwD4AAEA/AAAAPgAAAD8AACA/AABAPwAAYD8AAAA/AAAgPwAAQD8AAMA+AACAPgAAwD4AAIA+AADAPgAAgD4AACA/AACAPgAAID8AAIA+AAAgPwAAgD4AAMA+AAAAPwAAwD4AAAA/AADAPgAAAD8AACA/AAAAPwAAID8AAAA/AAAgPwAAAD8BAA4AFAABABQABwAKAAYAEwAKABMAFwAVABIADAAVAAwADwAQAAMACQAQAAkAFgAFAAIACAAFAAgACwARAA0AAAARAAAABAAYABsAIQAYACEAHgAgACIALQAgAC0AKwAsAC8AKQAsACkAJgAlACcAHAAlABwAGgAfACoAJAAfACQAGQAuACMAHQAuAB0AKAAwADMAOQAwADkANgA3ADsARgA3AEYAQgBEAEcAQQBEAEEAPgA8AEAANQA8ADUAMQA4AEMAPQA4AD0AMgBFADoANABFADQAPwBIAEoATgBIAE4ATABNAE8AVgBNAFYAVABVAFcAUwBVAFMAUQBQAFIASwBQAEsASQBYAFsAYQBYAGEAXgBfAGMAbgBfAG4AagBsAG8AaQBsAGkAZgBkAGgAXQBkAF0AWQBgAGsAZQBgAGUAWgBtAGIAXABtAFwAZwA="};
+  async function loadModels(file, kind) {
+    try {
+      const result = await B.SceneLoader.ImportMeshAsync('', '', 'data:;base64,'+embedded[file], scene, undefined, '.glb');
+      const source = result.meshes[0]; source.setEnabled(false);
+      if (kind === 'desk') {
+        for (const d of OFFICE_LAYOUT.desk) {
+          const root = source.clone('desk-model-' + d.id, null, false);
+          root.scaling.set(1.2, 1.2, .94); root.position.set(d.x, d.y, d.z);
+          root.rotate(B.Axis.Y, d.rt, B.Space.WORLD); root.setEnabled(!state.underOnly);
+          root.getChildMeshes().forEach(m => m.isPickable = false); structure.push(root);
+        }
+        for (const mesh of deskProxies) { structure.splice(structure.indexOf(mesh), 1); mesh.dispose(); }
+      } else {
+        for (const d of equipment.filter(d => d.kind === 'pc' && d.modelType === kind)) {
+          const root = source.clone('pc-model-' + d.id, null, false), materials = [], materialMap = new Map();
+          root.rotate(B.Axis.Y, d.rotation, B.Space.WORLD); root.metadata = { id: d.id };
+          root.getChildMeshes().forEach(mesh => {
+            mesh.metadata = { id: d.id }; mesh.isPickable = true;
+            if (!mesh.material) return;
+            if (!materialMap.has(mesh.material)) {
+              const material = mesh.material.clone('model-material-' + d.id + '-' + mesh.material.name);
+              const baseColor = (material.albedoColor || material.diffuseColor || B.Color3.White()).clone();
+              materialMap.set(mesh.material, material); materials.push({ material, baseColor });
+            }
+            mesh.material = materialMap.get(mesh.material);
+          });
+          for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i].d.id === d.id) { nodes[i].mesh.dispose(); nodes.splice(i, 1); }
+          nodes.push({ d, mesh: root, materials, model: true }); root.setEnabled(true);
+        }
+      }
+      modelStatus.loaded.push(file);
+    } catch (error) { modelStatus.errors.push({ file, message: error.message }); }
+    finally { modelStatus.pending--; update(); }
+  }
+  let pressedDevice = null;
+  scene.onPointerObservable.add(info => {
+    if (info.type === B.PointerEventTypes.POINTERDOWN) {
+      pressedDevice = info.event.button === 0 ? info.pickInfo?.pickedMesh?.metadata?.id : null;
+    }
+    if (info.type === B.PointerEventTypes.POINTERTAP) {
+      if (pressedDevice) {
+        selectDevice(pressedDevice, false);
+      }
+      pressedDevice = null;
+    }
+  });
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  engine.runRenderLoop(() => {
+    if (!reducedMotion) halo.scaling.setAll(1 + .06 * Math.sin(performance.now() / 450));
+    walls();const now=performance.now();marker(now);drawFlow(now);
+    // Keep labels readable without letting nearby AP labels cover the selected PC.
+    const screenScale = 2 * Math.tan(camera.fov / 2) / engine.getRenderHeight();
+    const viewport=camera.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight());
+    const project=m=>B.Vector3.Project(m.position,B.Matrix.IdentityReadOnly,scene.getTransformMatrix(),viewport);
+    const occupied=selectedLabel.isEnabled()?[project(selectedLabel)]:[];
+    for (const l of labels) {
+      if(!l.wanted)continue;
+      const p=project(l.mesh);
+      const show=p.z>0&&p.z<1&&!occupied.some(q=>Math.abs(q.x-p.x)<141&&Math.abs(q.y-p.y)<30);
+      if(l.mesh.isEnabled()!==show)l.mesh.setEnabled(show);
+      if(!show)continue;
+      occupied.push(p);
+      const distance = B.Vector3.Distance(camera.position, l.mesh.position);
+      l.mesh.scaling.setAll(Math.max(.02, screenScale * distance * 108 / 9));
+    }
+    scene.render();
+  });
+  new ResizeObserver(() => engine.resize()).observe(canvas.parentElement);
+  home(); entry();
+  const modelsReady = Promise.all([loadModels('officeDesk3.glb', 'desk'), loadModels('nootbookpcL.glb', '1'), loadModels('desktoppcL.glb', '2')]);
+  function entry(){camera.setTarget(new B.Vector3(83,1,32));camera.alpha=-Math.PI/2;camera.beta=state.iso?.65:.025;camera.radius=Math.max(34,59*engine.getRenderHeight()/engine.getRenderWidth())}
+  function spreadView(){camera.beta=1.27;camera.alpha=-1.28;camera.radius=65;camera.setTarget(new B.Vector3(byId[state.selected].x,1,byId[state.selected].y))}
+  return { entry,spreadView,update, focus, home, ready: true, scene, camera, nodes, cables, guides, modelStatus, modelsReady };
+};
+
+</script>
+</head><body><main class="app" id="app">
+<div id="stats" class="summary" aria-live="polite"></div>
+<div class="top" id="top">
+<section class="panel mapPanel" aria-label="3Dオフィスマップ">
+<div class="toolbar"><select id="mode" aria-label="表示モード"><option value="office">オフィス</option><option value="entry">共用廊下・社員入口</option><option value="outside">建物外観</option><option value="network">ネットワーク</option><option value="power">電源</option><option value="under">床下</option><option value="air">天井</option><option value="spread">分解表示</option></select>
+<label>分解量<input type="range" id="spread" min="0" max="100" value="0"><output id="percent">0%</output></label>
+<button id="iso">立体</button><button id="plan">平面</button><button id="resetView">全体表示</button>
+<select id="scope" aria-label="配線範囲"><option value="all">全配線</option><option value="related">上流・下流</option><option value="up">上流のみ</option><option value="down">下流のみ</option><option value="problem">問題のある配線</option></select>
+<button id="example" class="quick">多段接続の例</button>
+<details><summary>表示設定</summary><div class="opts"><select id="wall" aria-label="外壁"><option value="auto">外壁 自動透過</option><option value="full">外壁 全表示</option><option value="ghost">外壁 半透明</option><option value="off">外壁 非表示</option></select><button id="floor">床透過</button><label>OA床の不透明度 <input id="opacity" type="range" min="10" max="100" value="94"><output id="opVal">94%</output></label><button id="under">床下のみ</button><span id="layers"></span><button id="decor">内装</button><label><input type="checkbox" id="hideFloor">OA床を隠す</label><label><input type="checkbox" id="supports" checked>支持脚</label><label><input type="checkbox" id="hardware" checked>照明</label></div></details></div>
+<div class="stage"><canvas id="map" aria-label="設備の3Dマップ"></canvas><div class="legend" id="legend"></div></div><div class="mapnote" id="mapnote"></div>
+</section>
+<div class="split vertical" id="splitX" role="separator" aria-label="一覧の幅" aria-orientation="vertical" tabindex="0"></div>
+<aside class="panel listPanel"><div class="listhead"><div class="itemtop"><strong>機器一覧</strong><small id="listcount"></small></div><input id="search" type="search" placeholder="機器名・資産番号・利用者・場所" aria-label="機器検索"><div class="filters"><select id="kind" aria-label="機器種別"><option value="all">全種別</option><option value="pc">PC</option><option value="network">ネットワーク</option><option value="power">電源設備</option><option value="printer">プリンター</option></select><select id="statusFilter" aria-label="状態"><option value="all">全状態</option><option value="attention">要対応</option><option value="network">通信影響</option><option value="patch">更新必要</option><option value="multi">多段接続</option><option value="load">電源高負荷</option></select><select id="sort" aria-label="並べ替え"><option value="kind">機器種別順</option><option value="attention">要対応優先</option><option value="name">機器ID順</option><option value="load">負荷率順</option></select></div></div><div id="rows" class="listbody" aria-label="機器一覧"></div></aside>
+</div>
+<div class="split" id="splitY" role="separator" aria-label="詳細の高さ" aria-orientation="horizontal" tabindex="0"></div>
+<section id="detail" class="panel detail" aria-live="polite"></section>
+<div class="footer">架空の設備・登録値です。配線は説明用の想定経路。障害や電流を実測・自動検知していません。電源の試算は実際の接続可否を保証しません。</div></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const equipment=[
+ {id:'CORE',name:'上流スイッチ',kind:'core',x:145,y:12,h:1.4,place:'東側機器ラック R-01',up:null,power:'UPS',info:'元版の東側通路に配置したデモ用ラック'},
+ {id:'HUB-A',name:'故障デモ ハブ',kind:'hub',x:124,y:8,h:-.45,panel:'F-12',place:'床下パネル F-12 / 東側席列',up:'CORE',power:'UPS',info:'8ポート / 有線PC6台・AP-A・プリンター'},
+ {id:'HUB-B',name:'中央席 ハブ',kind:'hub',x:100,y:8,h:-.45,panel:'F-24',place:'床下パネル F-24',up:'CORE',power:'UPS',info:'中央席の有線接続・AP-B / 48ポート'},
+ {id:'HUB-C',name:'西側席 ハブ',kind:'hub',x:65,y:8,h:-.45,panel:'F-36',place:'床下パネル F-36',up:'CORE',power:'UPS',info:'西側席の有線接続 / 96ポート'},
+ {id:'HUB-D',name:'東側席 ハブ',kind:'hub',x:132,y:31,h:-.45,panel:'F-08',place:'床下パネル F-08',up:'CORE',power:'UPS',info:'故障デモ対象以外の東側席 / 48ポート'},
+ {id:'AP-A',name:'東側 Wi-Fi',kind:'ap',x:127,y:17,h:3.8,place:'東側席列の天井',up:'HUB-A',power:'HUB-A',poe:true,info:'PoE給電 / 無線PC2台もHUB-A故障の影響'},
+ {id:'AP-B',name:'中央 Wi-Fi',kind:'ap',x:96,y:25,h:3.8,place:'中央席の天井',up:'HUB-B',power:'HUB-B',poe:true,info:'PoE給電 / 天井経路を表示'},
+ {id:'PRN-01',name:'共用プリンター',kind:'printer',x:143,y:28,h:.7,place:'東側通路の共用棚',up:'HUB-A',power:'PWR-A',info:'ネットワーク接続の複合機'},
+ {id:'UPS',name:'ラック UPS',kind:'ups',x:149,y:12,h:.7,place:'東側機器ラック R-01',power:'PWR-B',info:'CORE・床下ハブへ給電'},
+ {id:'PWR-A',name:'床コンセント A',kind:'outlet',x:125,y:30,h:-1.4,place:'東側席 床下',power:'CIR-A',info:'東側席・プリンターへの電源'},
+ {id:'PWR-B',name:'床コンセント B',kind:'outlet',x:80,y:30,h:-1.4,place:'中央・西側席 床下',power:'CIR-B',info:'中央・西側席・ラックへの電源'},
+ {id:'CIR-A',name:'分電盤 回路A',kind:'circuit',x:127.5,y:41,h:1.2,place:'東側壁 分電盤',info:'東側席の電源回路'},
+ {id:'CIR-B',name:'分電盤 回路B',kind:'circuit',x:130,y:41,h:1.2,place:'東側壁 分電盤',info:'中央・西側席の電源回路'}
+];
+// Stable links from PC record number to desk ID. Two missing desks are added in this version.
+OFFICE_LAYOUT.desk.push({id:'追加A',x:96.4,y:0,z:22.5,rt:Math.PI},{id:'追加B',x:94.9,y:0,z:22.5,rt:0});
+const desks=Object.fromEntries(OFFICE_LAYOUT.desk.map((d,i)=>['D-'+String(i+1).padStart(3,'0'),d]));
+const assignments=["D-001","D-002","D-003","D-004","D-005","D-006","D-007","D-008","D-009","D-010","D-011","D-012","D-013","D-014","D-015","D-016","D-017","D-018","D-019","D-020","D-021","D-022","D-023","D-024","D-025","D-026","D-027","D-028","D-029","D-030","D-031","D-032","D-033","D-034","D-035","D-036","D-037","D-038","D-039","D-040","D-041","D-042","D-043","D-044","D-045","D-046","D-047","D-048","D-049","D-050","D-051","D-052","D-053","D-054","D-055","D-056","D-057","D-058","D-059","D-060","D-061","D-062","D-063","D-064","D-065","D-066","D-067","D-068","D-069","D-070","D-071","D-072","D-073","D-074","D-075","D-076","D-077","D-078","D-079","D-080","D-081","D-082","D-170","D-083","D-084","D-085","D-086","D-087","D-088","D-089","D-090","D-091","D-171","D-092","D-093","D-094","D-095","D-096","D-097","D-098","D-099","D-100","D-101","D-102","D-103","D-104","D-105","D-106","D-107","D-108","D-109","D-110","D-111","D-112","D-113","D-114","D-115","D-116","D-117","D-118","D-119","D-120","D-121","D-122","D-123","D-124","D-125","D-126","D-127","D-128","D-129","D-130","D-131","D-132","D-133","D-134","D-135","D-136","D-137","D-138","D-139","D-140","D-141","D-142","D-143","D-144","D-145","D-146","D-147","D-148","D-149","D-150","D-151","D-152","D-153","D-154","D-155","D-156","D-157","D-158","D-159","D-160","D-161","D-162","D-163","D-164"];
+OFFICE_LAYOUT.pc.forEach((record,i)=>{
+ const deskId=assignments[i],desk=desks[deskId],p={...record,x:desk.x,z:desk.z,rt:desk.rt?Math.PI/2:Math.PI*1.5};
+ const wifi=[6,7,51,68,85,102,119,136,153,165].includes(i),hub=i<8?'HUB-A':p.x>119?'HUB-D':p.x>=88?'HUB-B':'HUB-C';
+ equipment.push({id:'PC-'+String(i+1).padStart(3,'0'),deskId,sid:p.SID,name:p.type==='1'?'ノートPC':'デスクトップPC',kind:'pc',modelType:p.type==='1'?'1':'2',modelY:p.y+(p.type==='1'?-.01:-.28),x:p.x,y:p.z,h:p.y+.22,rotation:p.rt,place:'座席 '+desk.id+' / '+deskId,user:p.user,up:wifi?(i<8?'AP-A':'AP-B'):hub,wifi,power:p.x>115?'PWR-A':'PWR-B',patch:i%23===1?'missing':i%53===19?'unknown':'ok',info:'Windows 11 / 資産番号 '+p.SID});
+});
+
+const powerKinds=new Set(['tap','outlet','circuit','ups','eps']);
+const networkKinds=new Set(['core','hub','ap','fiber']);
+const kindNames={eps:'電源幹線',fiber:'通信幹線',pc:'PC',core:'上流スイッチ',hub:'ハブ',ap:'無線AP',printer:'プリンター',tap:'電源タップ',outlet:'コンセント',circuit:'分電盤回路',ups:'UPS'};
+const pcs=equipment.filter(d=>d.kind==='pc');
+const initialAmps=[1.5,1.5,3,1.5,1.5,1.2,1.1,1.5,1,1.5,1,1.5];
+pcs.forEach((d,i)=>d.amps=initialAmps[i]??(d.modelType==='1'? .8:1.8));
+for(const d of equipment){if(d.kind==='core')d.amps=.45;if(d.kind==='hub')d.amps=.35;if(d.kind==='ap')d.amps=.2;if(d.kind==='printer')d.amps=2;if(d.kind==='ups'){d.amps=.3;d.capacity=10}if(d.kind==='outlet')d.capacity=15;if(d.kind==='circuit')d.capacity=20}
+const num=n=>String(n).padStart(2,'0');
+for(let i=0;i<pcs.length;i+=6){
+ const group=pcs.slice(i,i+6),n=i/6+1,c=Math.ceil(n/2),x=group.reduce((a,p)=>a+p.x,0)/group.length,y=group.reduce((a,p)=>a+p.y,0)/group.length;
+ const tap='TAP-'+num(n),out='OUT-'+num(n),circuit='CIR-'+num(c);
+ if(n%2===1)equipment.push({id:circuit,name:'分電盤 回路'+num(c),kind:'circuit',x:127.5+((c-1)%7)*1.93,y:c<=7?44:38,h:1.2,place:'分電盤 回路 '+num(c),capacity:20,info:'模擬20A回路'});
+ equipment.push({id:out,name:'床コンセント '+num(n),kind:'outlet',x:x-1.1,y:y+.8,h:-1.05,place:'床下 '+num(n),power:circuit,capacity:15,info:'模擬15Aコンセント'});
+ equipment.push({id:tap,name:'電源タップ '+num(n),kind:'tap',x:x+.9,y:y,h:-.35,place:'座席 '+group[0].place.replace('座席 ','')+' 周辺',power:out,capacity:15,ports:8,info:'模擬15A・8口タップ'});
+ group.forEach(d=>d.power=tap);
+}
+// Demonstration of two branches. No wiring changes are made by the simulator.
+const findDevice=id=>equipment.find(d=>d.id===id);
+for(const n of [8,11]){
+ const parent=findDevice('TAP-'+num(n)),group=pcs.filter(d=>d.power===parent.id);
+ parent.x=group[0].x+1.1;parent.y=group[0].y;parent.h=.155;
+ group.forEach((d,j)=>{d.amps=(n===11?[2,3,2.5,1,4,4]:[1,1,1,1,1,1])[j]});
+ for(const [suffix,subset] of [['A',group.slice(1,4)],['B',group.slice(4)]]){
+  const id=parent.id+suffix,pc=subset[0];
+  equipment.push({id,kind:'tap',name:'分岐タップ '+suffix,x:pc.x+(pc.rotation<3?1:-1)*.85,y:pc.y,h:suffix==='A'?.38:.17,place:pc.place+' 付近',power:parent.id,capacity:15,ports:6,info:'多段接続の点検例（模擬）'});
+  subset.forEach(d=>d.power=id);
+ }
+}
+equipment.push({id:'EPS',kind:'eps',name:'電源幹線',place:'東側 EPS',x:142,y:40,h:1.7,info:'フロア分電盤への供給元。幹線容量は試算対象外。'},
+{id:'MDF',kind:'fiber',name:'通信幹線',place:'東側 通信シャフト',x:142,y:16,h:1.7,info:'上流スイッチへの引き込み'});
+
+for(const d of equipment){
+ if(d.kind==='circuit')d.power='EPS';
+ if(d.kind==='core')d.up='MDF';
+ if(d.kind==='hub')d.h=-.3;
+ if(d.kind==='ap')d.h=3.2;
+ if(d.kind==='outlet')d.h=-.68;
+ if(d.kind==='tap'&&d.h<0)d.h=-.56;
+}
+const byId=Object.fromEntries(equipment.map(d=>[d.id,d]));
+const state={opacity:94,spread:0,mode:'entry',scope:'all',wall:'auto',supports:true,hardware:false,hideFloor:false,iso:true,decor:true,floor:true,failed:true,selected:'HUB-A',search:'',kind:'all',filter:'all',sort:'kind',underOnly:false,layers:{lan:false,power:false,ceiling:false,wifi:false},trial:0};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function chain(id,field='up'){const a=[];let d=byId[id];while(d&&!a.includes(d.id)){a.push(d.id);d=byId[d[field]]}return a}
+function affected(d){return state.failed&&chain(d.id).includes('HUB-A')}
+const loads={};for(const d of equipment){if(!Number.isFinite(d.amps))continue;for(const id of chain(d.id,'power'))loads[id]=(loads[id]||0)+d.amps}
+const load=d=>loads[d.id]||0;
+const ratio=d=>d.capacity?load(d)/d.capacity:0;
+const high=d=>ratio(d)>=.8-1e-9;
+const trialPath=()=>byId[state.selected]?.kind==='tap'?chain(state.selected,'power'):[];
+const simulated=d=>load(d)+(trialPath().includes(d.id)?state.trial:0);
+const fmt=n=>Number(n).toFixed(2).replace(/(\.\d)0$/,"$1");
+function multi(d){return d.kind==='tap'&&(byId[d.power]?.kind==='tap'||equipment.some(x=>x.kind==='tap'&&x.power===d.id))}
+function attention(d){return multi(d)||affected(d)||d.patch==='missing'||high(d)}
+function visible(d){return state.layers.power||!powerKinds.has(d.kind)}
+function matches(d){return (d.id+' '+(d.sid||'')+' '+d.name+' '+(d.user||'')+' '+d.place).toLowerCase().includes(state.search.toLowerCase())}
+function color(d){if(multi(d)&&simulated(d)<=d.capacity)return '#ee7426';if(powerKinds.has(d.kind)&&d.capacity){const r=simulated(d)/d.capacity;return r>1+1e-9?'#d94037':r>=.8-1e-9?'#edb321':'#0b887d'}return affected(d)?(d.id==='HUB-A'?'#d94037':'#e07652'):d.patch==='missing'?'#edb321':'#0b887d'}
+function badge(t,c=''){return '<span class="badge '+c+'">'+esc(t)+'</span>'}
+function badges(d){let s=multi(d)?badge('多段接続','amber'):'';if(affected(d))s+=badge(d.id==='HUB-A'?'故障':'通信影響','red');if(d.patch==='missing')s+=badge('更新必要','amber');if(d.capacity){const r=ratio(d);s+=badge(Math.round(r*100)+'%',r>1+1e-9?'red':high(d)?'amber':'')}if(!s)s+=badge(d.patch==='unknown'?'更新未確認':'正常',d.patch==='unknown'?'gray':'');return s}
+function jump(id){return '<button class="linkbtn" data-jump="'+esc(id)+'">'+esc(id)+'</button>'}
+function route(id,field){return '<div class="route">'+chain(id,field).reverse().map(jump).join(' → ')+'</div>'}
+function dl(rows){return '<dl>'+rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'}
+function section(title,body){return '<section class="section"><h3>'+esc(title)+'</h3>'+body+'</section>'}
+function loadbar(d,extra=0){const value=load(d)+extra,r=value/d.capacity,cl=r>1+1e-9?'bad':r>=.8-1e-9?'warn':'';return '<div class="loadrow"><div class="loadlabel"><span>'+esc(d.id)+' '+(extra?'追加後':'登録負荷')+'</span><b class="'+(cl==='bad'?'alert':cl==='warn'?'warning':'')+'">'+fmt(value)+' / '+fmt(d.capacity)+' A（'+Math.round(r*100)+'%）</b></div><div class="bar"><i class="'+cl+'" style="width:'+Math.min(r*100,100)+'%"></i></div></div>'}
+const loadChildren=d=>equipment.filter(x=>x.power===d.id);
+function powerTable(children){return children.length?'<div class="loadtable"><table><thead><tr><th>接続機器</th><th>登録負荷</th></tr></thead><tbody>'+children.map(x=>'<tr><td>'+jump(x.id)+'</td><td>'+fmt(load(x))+' A</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">登録なし</p>'}
+function childLinks(children){return children.length?'<div class="miniList">'+children.map(x=>jump(x.id)).join('')+'</div>':'<p class="muted">登録なし</p>'}
+function renderDetail(){
+ const d=byId[state.selected],p=powerKinds.has(d.kind),children=equipment.filter(x=>x.up===d.id),desc=equipment.filter(x=>x.id!==d.id&&chain(x.id).includes(d.id)),powerChildren=loadChildren(d);
+ let left=section('基本情報',dl([['種別',kindNames[d.kind]],['設置場所',d.place],...(d.user?[['利用者',d.user],['資産番号',d.sid],['Windows更新',d.patch==='missing'?'更新が必要':d.patch==='unknown'?'未確認':'適用済み']]:[]),...(Number.isFinite(d.amps)?[['登録入力電流',fmt(d.amps)+' A']]:[]),...(d.capacity?[['定格',fmt(d.capacity)+' A']]:[]),...(d.ports?[['使用口数',powerChildren.length+' / '+d.ports+' 口']]:[])])+ '<p class="note">'+esc(d.info)+'</p>');
+ let middle=section(p?'電源系統':'接続関係',(p?'':'<p class="muted">ネットワーク</p>'+route(d.id,'up'))+'<p class="muted">電源</p>'+route(d.id,'power')+(p?'<p class="muted">直接接続機器</p>'+powerTable(powerChildren):children.length?'<p class="muted">直接接続機器</p>'+childLinks(children):''));
+ let right='';
+
+ if(d.kind==='eps'){right=section('配下の登録負荷',fmt(load(d))+' A（模擬値）');}
+ else if(multi(d)){
+ const root=chain(d.id,'power').map(id=>byId[id]).filter(x=>x.kind==='tap').pop();
+ const tree=x=>'<div class="branch">'+jump(x.id)+' '+fmt(load(x))+' A '+(x.capacity&&ratio(x)>1?badge('定格超過','red'):'')+loadChildren(x).map(tree).join('')+'</div>';
+ middle=section('電源経路・接続ツリー',route(d.id,'power')+tree(root));
+ right=section('多段接続を検出','<b class="alert">連結あり・追加試算対象外</b>'+loadbar(d)+dl([['直接接続の負荷',fmt(powerChildren.filter(x=>x.kind!=='tap').reduce((a,x)=>a+load(x),0))+' A'],['子タップ経由',fmt(powerChildren.filter(x=>x.kind==='tap').reduce((a,x)=>a+load(x),0))+' A'],['配下のPC',pcs.filter(x=>chain(x.id,'power').includes(d.id)).length+'台'],['タップの段数','2段']])+'<p>多段接続は負荷率にかかわらず要是正（架空の点検例）。</p>');
+ }
+ else if(p&&d.capacity){
+  const options=[[0,'追加なし'],[.8,'ノートPC 0.8 A'],[2.2,'デスクトップPC 2.2 A'],[3,'PC＋周辺機器 3.0 A'],[6,'高性能PC 6.0 A']];
+  const path=chain(d.id,'power').map(id=>byId[id]).filter(x=>x.capacity),over=path.filter(x=>simulated(x)>x.capacity+1e-9),full=d.ports&&powerChildren.length+(state.trial?1:0)>d.ports;
+  right=section('電源負荷'+(d.kind==='tap'?'・機器追加試算':''),loadbar(d)+(d.kind==='tap'?'<div class="trial"><label for="trial">追加機器</label><select id="trial">'+options.map(([a,t])=>'<option value="'+a+'"'+(state.trial===a?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'+ (state.trial?path.map(x=>loadbar(x,state.trial)).join('')+'<p class="'+(over.length||full?'alert':'warning')+'">'+(over.length?'定格超過：'+over.map(x=>x.id).join('・'):full?'空き口数不足':'登録値上は定格以内（要現地確認）')+'</p>':'')+'<p class="note">定格・口数・上流回路の登録値で試算。起動電流、未登録負荷等は未考慮。実設備の接続判断には使えません。</p>':'<p class="note">配下の登録入力電流の合計（模擬値）。80%はデモ用の警告設定です。</p>'));
+ }else if(d.kind==='hub'||d.kind==='ap'||d.kind==='core'||d.kind==='fiber'){
+  right=section('通信影響','<p><strong>'+desc.filter(affected).length+' / '+desc.length+' 台</strong>（配下機器）</p>'+(affected(d)?'<p class="alert">故障箇所：HUB-A / 床下 F-12</p>':'')+childLinks(desc.filter(affected)));
+ }else{
+  const tap=chain(d.id,'power').map(id=>byId[id]).find(x=>x.kind==='tap');
+  right=section('状態・電源容量',badges(d)+(tap?loadbar(tap)+'<p>接続先 '+jump(tap.id)+'</p>':'')+(affected(d)?'<p>確認先 '+jump('HUB-A')+'</p>':''));
+ }
+ $('detail').innerHTML='<div class="detailhead"><h2>'+esc(d.id)+'　'+esc(d.name)+'</h2>'+badges(d)+'<button data-focus>3Dで位置を確認</button></div><div class="detailbody">'+left+middle+right+'</div>';
+}
+function listed(d){return matches(d)&&(state.kind==='all'||state.kind===d.kind||state.kind==='network'&&networkKinds.has(d.kind)||state.kind==='power'&&powerKinds.has(d.kind))&&(state.filter==='all'||state.filter==='attention'&&attention(d)||state.filter==='network'&&affected(d)||state.filter==='patch'&&d.patch==='missing'||state.filter==='load'&&high(d)||state.filter==='multi'&&multi(d))}
+function renderList(scroll=false){const prev=$('rows').scrollTop;let rows=equipment.filter(listed);
+ const order=['core','fiber','eps','hub','ap','printer','pc','tap','outlet','ups','circuit'],idSort=(a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true});
+ rows.sort((a,b)=>state.sort==='attention'?Number(attention(b))-Number(attention(a))||idSort(a,b):state.sort==='load'?ratio(b)-ratio(a)||idSort(a,b):state.sort==='name'?idSort(a,b):order.indexOf(a.kind)-order.indexOf(b.kind)||idSort(a,b));
+ $('listcount').textContent=rows.length+' / '+equipment.length+' 件';$('rows').innerHTML=rows.length?rows.map(d=>'<button class="item '+(d.id===state.selected?'selected':'')+'" data-id="'+esc(d.id)+'" aria-pressed="'+(d.id===state.selected)+'"><span class="itemtop"><strong>'+esc(d.id)+'</strong>'+badges(d)+'</span><small>'+esc(d.name)+' · '+esc(d.user||d.place)+'</small></button>').join(''):'<div class="empty">該当する機器はありません。</div>';
+ $('rows').scrollTop=prev;if(scroll)$('rows').querySelector('.selected')?.scrollIntoView({block:'nearest'});}
+let viewer;
+function render(scroll=false){
+ $('mode').value=state.mode;$('scope').value=state.scope;$('wall').value=state.wall;
+ $('spread').value=Math.round(state.spread*100);$('percent').textContent=$('spread').value+'%';
+ for(const key of ['hardware','supports','hideFloor'])$(key).checked=state[key];const bad=pcs.filter(affected).length,missing=pcs.filter(d=>d.patch==='missing').length,hot=equipment.filter(d=>d.capacity&&high(d)).length;
+ $('stats').innerHTML='<span class="stat '+(bad?'alert':'')+'">通信影響 <b>'+bad+' / '+pcs.length+'</b> PC</span><span class="stat warning">更新必要 <b>'+missing+'</b> PC</span><span class="stat '+(hot?'warning':'')+'">電源高負荷 <b>'+hot+'</b> 系統・機器</span><button id="recover">'+(state.failed?'HUB-A 交換後を見る':'HUB-A 故障に戻す')+'</button>';
+ $('recover').onclick=()=>{state.failed=!state.failed;render()};
+ for(const [id,v] of [['decor',state.decor],['iso',state.iso],['plan',!state.iso],['floor',state.floor],['under',state.underOnly]]){$(id).classList.toggle('active',v);$(id).setAttribute('aria-pressed',v)}
+ $('floor').textContent='床透過 '+(state.floor?'ON':'OFF');
+ $('opacity').value=state.floor?state.opacity:100;$('opVal').textContent=$('opacity').value+'%';
+ $('layers').innerHTML=Object.entries({lan:'LAN',power:'電源',ceiling:'天井配線',wifi:'Wi-Fi'}).map(([k,v])=>'<button data-layer="'+k+'" class="'+(state.layers[k]?'active':'')+'" aria-pressed="'+state.layers[k]+'">'+v+'</button>').join('');
+ const legend=[['#00bddf','選択中'],['#d94037','故障 / 電源定格超過'],['#e07652','通信影響 / 多段接続'],['#0b887d','正常・定格内'],['#edb321','更新必要（黄マーカー）'+(state.layers.power?' / 高負荷':'')],['#439d8b','Wi-Fi（点線）']];
+ $('legend').innerHTML=legend.map(([c,t])=>'<span><i class="dot" style="background:'+c+'"></i>'+esc(t)+'</span>').join('');
+ renderList(scroll);renderDetail();viewer?.update();
+}
+function selectDevice(id,focus=true){const d=byId[id];if(!d)return;if(state.selected!==id)state.trial=0;state.selected=id;
+ if(powerKinds.has(d.kind)){state.layers.power=true;state.floor=true}if(d.h<0)state.floor=true;if(state.underOnly&&d.h>=0){state.underOnly=false;state.mode='office'}
+ if(state.mode==='outside'&&d.h<0)state.wall='auto';
+ if(d.kind==='hub'||d.kind==='pc'||d.kind==='fiber')state.layers.lan=true;
+ if(d.kind==='ap'||d.wifi){state.layers.ceiling=true;state.layers.wifi=true}
+ // Ensure selections from the scene and connections always have a visible list row.
+ if(!listed(d)){state.search='';state.kind='all';state.filter='all';$('search').value='';$('kind').value='all';$('statusFilter').value='all'}
+ render(true);if(focus)viewer?.focus(id);}
+$('rows').onclick=e=>{const b=e.target.closest('[data-id]');if(b)selectDevice(b.dataset.id)};
+$('detail').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)selectDevice(b.dataset.jump);if(e.target.closest('[data-focus]'))selectDevice(state.selected)};
+$('detail').onchange=e=>{if(e.target.id==='trial'){const y=$('detail').querySelector('.detailbody').scrollTop;state.trial=Number(e.target.value);renderDetail();$('detail').querySelector('.detailbody').scrollTop=y;viewer?.update();$('trial')?.focus({preventScroll:true})}};
+for(const [id,key] of [['search','search'],['kind','kind'],['statusFilter','filter'],['sort','sort']])$(id).addEventListener(id==='search'?'input':'change',e=>{state[key]=e.target.value;renderList();viewer?.update()});
+$('decor').onclick=()=>{state.decor=!state.decor;render()};$('iso').onclick=()=>{state.iso=true;state.mode==='entry'?viewer.entry():viewer?.home();render()};$('plan').onclick=()=>{state.iso=false;state.mode==='entry'?viewer.entry():viewer?.home();render()};$('floor').onclick=()=>{state.floor=!state.floor;state.hideFloor=false;render()};$('under').onclick=()=>{mode(state.underOnly?'office':'under')};$('resetView').onclick=()=>viewer?.home();
+$('layers').onclick=e=>{const b=e.target.closest('[data-layer]');if(b){state.layers[b.dataset.layer]=!state.layers[b.dataset.layer];render()}};
+function split(id,axis){const el=$(id);const resize=(x,y)=>{if(axis==='x'){const r=$('top').getBoundingClientRect();$('app').style.setProperty('--list',Math.max(260,Math.min(r.width*.55,r.right-x))+'px')}else{const r=$('app').getBoundingClientRect();$('app').style.setProperty('--detail',Math.max(160,Math.min(r.height*.65,r.bottom-y-25))+'px')}};
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);resize(e.clientX,e.clientY)};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))resize(e.clientX,e.clientY)};el.onkeydown=e=>{const r=el.getBoundingClientRect();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();resize(r.x+(e.key==='ArrowLeft'?-24:e.key==='ArrowRight'?24:0),r.y+(e.key==='ArrowUp'?-24:e.key==='ArrowDown'?24:0))}}}
+split('splitX','x');split('splitY','y');
+function mode(m){
+ if(state.filter==='multi'){state.filter='all';$('statusFilter').value='all'}state.mode=m;state.scope='all';state.wall=m==='outside'?'full':m==='spread'?'off':'auto';
+ state.spread=m==='spread'?1:0;state.iso=true;state.floor=m!=='outside';state.hideFloor=false;state.underOnly=m==='under';
+ state.opacity=['network','power','spread','under'].includes(m)?34:94;
+ state.hardware=['office','outside','spread','air'].includes(m);
+ state.layers={lan:['office','network','under','spread'].includes(m),power:['power','under','spread'].includes(m),ceiling:['office','network','air','spread'].includes(m),wifi:['office','network','air'].includes(m)};
+ if(m==='office'&&powerKinds.has(byId[state.selected].kind))selectDevice('HUB-A');if(m==='power'&&!powerKinds.has(byId[state.selected].kind))selectDevice('TAP-01');
+ if(m==='network'||m==='under')selectDevice('HUB-A');
+ if(m==='air')selectDevice('AP-A');
+ render();if(m==='spread')viewer.spreadView();else if(m==='entry')viewer.entry();else if(['outside','office'].includes(m))viewer.home();else viewer.focus(state.selected);
+}
+$('mode').onchange=e=>mode(e.target.value);
+$('scope').onchange=e=>{state.scope=e.target.value;viewer.update()};
+$('wall').onchange=e=>{state.wall=e.target.value;viewer.update()};
+for(const key of ['supports','hardware','hideFloor'])$(key).onchange=e=>{state[key]=e.target.checked;if(state.hideFloor)state.floor=true;render()};
+$('opacity').oninput=e=>{state.opacity=+e.target.value;state.floor=true;state.hideFloor=false;render()};
+$('example').onclick=()=>{mode('power');state.scope='related';state.filter='multi';$('statusFilter').value='multi';state.kind='all';$('kind').value='all';state.search='';$('search').value='';selectDevice('TAP-11')};
+let scheduled=false;
+$('spread').oninput=e=>{
+ const n=Number(e.target.value);
+ if(n&&state.mode!=='spread'){state.opacity=34;state.mode='spread';state.iso=true;state.underOnly=false;state.floor=true;state.wall='off';state.hardware=true;state.layers.lan=state.layers.power=state.layers.ceiling=true;viewer.spreadView();render()}
+ state.spread=n/100;$('spread').value=n;$('percent').textContent=n+'%';
+ if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;viewer.update()})}
+};
+viewer=OfficeV33Scene({state,equipment,byId,chain,affected,color,matches,visible,render,selectDevice});
+window.officeV33={state,equipment,viewer,render,loads,chain,selectDevice};render(true);
+</script></body></html>
