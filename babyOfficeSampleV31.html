@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Office Map V3.1</title>
+<style>
+:root{--ink:#203532;--muted:#627671;--line:#d9e4df;--green:#087f75;--red:#c83d34;--amber:#9a6500;--bg:#eef3f0}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit;color:inherit}button,select,input{border:1px solid var(--line);background:white;border-radius:5px;padding:6px 9px}button{cursor:pointer}button:hover{border-color:var(--green)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #32a99b;outline-offset:2px}button.active{background:#195c53;color:white;border-color:#195c53}button:disabled{opacity:.5;cursor:default}p{margin:4px 0}h2{font-size:17px;margin:0}h3{font-size:13px;margin:0 0 8px}.muted,small{color:var(--muted)}.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) 7px minmax(160px,var(--detail,30%)) auto;gap:0;padding:7px}.summary{display:flex;align-items:center;gap:8px;padding:0 0 6px;flex-wrap:wrap}.summary button{margin-left:auto}.stat{background:white;padding:5px 10px;border:1px solid var(--line);border-radius:6px;white-space:nowrap}.stat b{font-size:15px}.alert{color:var(--red);font-weight:600}.warning{color:var(--amber)}.top{display:grid;grid-template-columns:minmax(0,1fr) 7px minmax(260px,var(--list,28%));min-height:0}.panel{background:white;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-height:0;min-width:0}.mapPanel{display:flex;flex-direction:column}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:7px;border-bottom:1px solid var(--line)}#layers{display:contents}.stage{position:relative;flex:1;min-height:0;background:#edf3ef}#map{display:block;width:100%;height:100%;touch-action:none;outline:none}.legend{position:absolute;bottom:7px;left:7px;display:flex;flex-wrap:wrap;gap:4px 11px;background:#fffffff0;border:1px solid var(--line);padding:5px 8px;border-radius:5px;pointer-events:none;max-width:calc(100% - 14px);font-size:11px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.mapnote{font-size:11px;color:var(--muted);padding:4px 8px;white-space:normal}.split{touch-action:none;position:relative;cursor:row-resize}.split.vertical{cursor:col-resize}.split:after{content:"";position:absolute;background:#aabdb6;border-radius:2px;width:35px;height:3px;left:calc(50% - 17px);top:2px}.split.vertical:after{height:35px;width:3px;left:2px;top:calc(50% - 17px)}.listPanel{display:flex;flex-direction:column}.listhead{padding:8px;display:grid;gap:6px;border-bottom:1px solid var(--line)}.listhead input{width:100%;min-width:0}.filters{display:flex;gap:5px;flex-wrap:wrap}.filters select{flex:1;min-width:95px}.listbody{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain}.item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e8eeeb;border-radius:0;padding:8px 10px;background:white}.item:hover{background:#f0f7f4}.item.selected{background:#d8eee7;box-shadow:inset 3px 0 #087f75}.itemtop{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.itemtop strong{margin-right:auto}.item small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.badge{display:inline-block;padding:2px 5px;border-radius:4px;font-size:11px;background:#e4f0ec;color:#24665b;white-space:nowrap}.badge.red{background:#fde8e4;color:#a52b22}.badge.amber{background:#fff1c8;color:#805600}.badge.gray{background:#e9edeb;color:#63716d}.detail{display:flex;flex-direction:column}.detailhead{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--line)}.detailhead button{margin-left:auto}.detailbody{padding:10px 12px;overflow:auto;min-height:0;flex:1;display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.2fr) minmax(250px,1.5fr);gap:15px;align-content:start}.section{min-width:0}.section+.section{border-left:1px solid var(--line);padding-left:14px}dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 9px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}.route{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:5px 0}.linkbtn{padding:2px 5px;font-size:12px;color:#087066}.loadrow{margin:5px 0 9px}.loadlabel{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}.bar{height:7px;background:#e5ebe8;overflow:hidden;border-radius:6px;margin-top:4px}.bar i{display:block;height:100%;background:#278b72}.bar i.warn{background:#d29a24}.bar i.bad{background:#dc4b42}.trial{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.trial select{max-width:100%}.note{color:var(--muted);font-size:11px;margin-top:6px}.footer{font-size:10px;color:var(--muted);padding:4px 2px 0}.empty{padding:15px;color:var(--muted)}.miniList{display:flex;gap:4px;flex-wrap:wrap}.detailbody table{width:100%;border-collapse:collapse;font-size:12px}.detailbody td,.detailbody th{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left}.detailbody th{color:var(--muted)}.detailbody td:last-child{text-align:right}.detailbody .loadtable{max-height:160px;overflow:auto}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr) 7px minmax(220px,var(--list,32%))}.detailbody{grid-template-columns:1fr 1fr}.section:nth-child(3){grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:8px}}
+@media(max-width:650px){.app{height:auto;min-height:100dvh;display:flex;flex-direction:column;gap:6px}.summary button{margin-left:0}.top{display:flex;flex-direction:column;gap:6px}.mapPanel{height:55dvh;min-height:340px}.listPanel{height:270px}.detail{min-height:200px}.detailbody{display:block}.section+.section{border-left:0;border-top:1px solid var(--line);padding:9px 0;margin-top:9px}.split{display:none}.summary{gap:4px}.stat{padding:4px 6px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/babylonjs@8.45.3/babylon.js"></script><script src="https://cdn.jsdelivr.net/npm/babylonjs-loaders@8.45.3/babylonjs.loaders.min.js"></script>
+<script src="office-v2-layout.js"></script><script src="office-v31-scene.js"></script>
+</head><body><main class="app" id="app">
+<div id="stats" class="summary" aria-live="polite"></div>
+<div class="top" id="top">
+<section class="panel mapPanel" aria-label="3Dオフィスマップ">
+<div class="toolbar"><button id="iso">立体</button><button id="plan">平面</button><button id="floor">床透過</button><button id="under">床下のみ</button><span id="layers"></span><button id="decor">内装</button><button id="resetView">全体表示</button></div>
+<div class="stage"><canvas id="map" aria-label="設備の3Dマップ"></canvas><div class="legend" id="legend"></div></div><div class="mapnote" id="mapnote"></div>
+</section>
+<div class="split vertical" id="splitX" role="separator" aria-label="一覧の幅" aria-orientation="vertical" tabindex="0"></div>
+<aside class="panel listPanel"><div class="listhead"><div class="itemtop"><strong>機器一覧</strong><small id="listcount"></small></div><input id="search" type="search" placeholder="機器名・資産番号・利用者・場所" aria-label="機器検索"><div class="filters"><select id="kind" aria-label="機器種別"><option value="all">全種別</option><option value="pc">PC</option><option value="network">ネットワーク</option><option value="power">電源設備</option><option value="printer">プリンター</option></select><select id="statusFilter" aria-label="状態"><option value="all">全状態</option><option value="attention">要対応</option><option value="network">通信影響</option><option value="patch">更新必要</option><option value="load">電源高負荷</option></select><select id="sort" aria-label="並べ替え"><option value="kind">機器種別順</option><option value="attention">要対応優先</option><option value="name">機器ID順</option><option value="load">負荷率順</option></select></div></div><div id="rows" class="listbody" aria-label="機器一覧"></div></aside>
+</div>
+<div class="split" id="splitY" role="separator" aria-label="詳細の高さ" aria-orientation="horizontal" tabindex="0"></div>
+<section id="detail" class="panel detail" aria-live="polite"></section>
+<div class="footer">架空の設備・登録値です。配線は説明用の想定経路。障害や電流を実測・自動検知していません。電源の試算は実際の接続可否を保証しません。</div></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const equipment=[
+ {id:'CORE',name:'上流スイッチ',kind:'core',x:145,y:12,h:1.4,place:'東側機器ラック R-01',up:null,power:'UPS',info:'元版の東側通路に配置したデモ用ラック'},
+ {id:'HUB-A',name:'故障デモ ハブ',kind:'hub',x:124,y:8,h:-.45,panel:'F-12',place:'床下パネル F-12 / 東側席列',up:'CORE',power:'UPS',info:'8ポート / 有線PC6台・AP-A・プリンター'},
+ {id:'HUB-B',name:'中央席 ハブ',kind:'hub',x:100,y:8,h:-.45,panel:'F-24',place:'床下パネル F-24',up:'CORE',power:'UPS',info:'中央席の有線接続・AP-B / 48ポート'},
+ {id:'HUB-C',name:'西側席 ハブ',kind:'hub',x:65,y:8,h:-.45,panel:'F-36',place:'床下パネル F-36',up:'CORE',power:'UPS',info:'西側席の有線接続 / 96ポート'},
+ {id:'HUB-D',name:'東側席 ハブ',kind:'hub',x:132,y:31,h:-.45,panel:'F-08',place:'床下パネル F-08',up:'CORE',power:'UPS',info:'故障デモ対象以外の東側席 / 48ポート'},
+ {id:'AP-A',name:'東側 Wi-Fi',kind:'ap',x:127,y:17,h:3.8,place:'東側席列の天井',up:'HUB-A',power:'HUB-A',poe:true,info:'PoE給電 / 無線PC2台もHUB-A故障の影響'},
+ {id:'AP-B',name:'中央 Wi-Fi',kind:'ap',x:96,y:25,h:3.8,place:'中央席の天井',up:'HUB-B',power:'HUB-B',poe:true,info:'PoE給電 / 天井経路を表示'},
+ {id:'PRN-01',name:'共用プリンター',kind:'printer',x:143,y:28,h:.7,place:'東側通路の共用棚',up:'HUB-A',power:'PWR-A',info:'ネットワーク接続の複合機'},
+ {id:'UPS',name:'ラック UPS',kind:'ups',x:149,y:12,h:.7,place:'東側機器ラック R-01',power:'PWR-B',info:'CORE・床下ハブへ給電'},
+ {id:'PWR-A',name:'床コンセント A',kind:'outlet',x:125,y:30,h:-1.4,place:'東側席 床下',power:'CIR-A',info:'東側席・プリンターへの電源'},
+ {id:'PWR-B',name:'床コンセント B',kind:'outlet',x:80,y:30,h:-1.4,place:'中央・西側席 床下',power:'CIR-B',info:'中央・西側席・ラックへの電源'},
+ {id:'CIR-A',name:'分電盤 回路A',kind:'circuit',x:145,y:39,h:1.2,place:'東側壁 分電盤',info:'東側席の電源回路'},
+ {id:'CIR-B',name:'分電盤 回路B',kind:'circuit',x:149,y:39,h:1.2,place:'東側壁 分電盤',info:'中央・西側席の電源回路'}
+];
+OFFICE_LAYOUT.pc.forEach((p,i)=>{
+ const wifi=[6,7,51,68,85,102,119,136,153,165].includes(i),hub=i<8?'HUB-A':p.x>119?'HUB-D':p.x>=88?'HUB-B':'HUB-C';
+ const desk=OFFICE_LAYOUT.desk.find(d=>Math.abs(d.x-p.x)<.01&&Math.abs(d.z-p.z)<.01);
+ equipment.push({id:'PC-'+String(i+1).padStart(3,'0'),sid:p.SID,name:p.type==='1'?'ノートPC':'デスクトップPC',kind:'pc',modelType:p.type==='1'?'1':'2',modelY:p.y+(p.type==='1'?-.01:-.28),x:p.x,y:p.z,h:p.y+.22,rotation:p.rt,place:'座席 '+(desk?.id||i+1),user:p.user,up:wifi?(i<8?'AP-A':'AP-B'):hub,wifi,power:p.x>115?'PWR-A':'PWR-B',patch:i%23===1?'missing':i%53===19?'unknown':'ok',info:'Windows 11 / 資産番号 '+p.SID});
+});
+
+const powerKinds=new Set(['tap','outlet','circuit','ups']);
+const networkKinds=new Set(['core','hub','ap']);
+const kindNames={pc:'PC',core:'上流スイッチ',hub:'ハブ',ap:'無線AP',printer:'プリンター',tap:'電源タップ',outlet:'コンセント',circuit:'分電盤回路',ups:'UPS'};
+const pcs=equipment.filter(d=>d.kind==='pc');
+const initialAmps=[1.5,1.5,3,1.5,1.5,1.2,1.1,1.5,1,1.5,1,1.5];
+pcs.forEach((d,i)=>d.amps=initialAmps[i]??(d.modelType==='1'? .8:1.8));
+for(const d of equipment){if(d.kind==='core')d.amps=.45;if(d.kind==='hub')d.amps=.35;if(d.kind==='ap')d.amps=.2;if(d.kind==='printer')d.amps=2;if(d.kind==='ups'){d.amps=.3;d.capacity=10}if(d.kind==='outlet')d.capacity=15;if(d.kind==='circuit')d.capacity=20}
+const num=n=>String(n).padStart(2,'0');
+for(let i=0;i<pcs.length;i+=6){
+ const group=pcs.slice(i,i+6),n=i/6+1,c=Math.ceil(n/2),x=group.reduce((a,p)=>a+p.x,0)/group.length,y=group.reduce((a,p)=>a+p.y,0)/group.length;
+ const tap='TAP-'+num(n),out='OUT-'+num(n),circuit='CIR-'+num(c);
+ if(n%2===1)equipment.push({id:circuit,name:'分電盤 回路'+num(c),kind:'circuit',x:55+(c-1)*6.3,y:43,h:1.2,place:'分電盤 回路 '+num(c),capacity:20,info:'模擬20A回路'});
+ equipment.push({id:out,name:'床コンセント '+num(n),kind:'outlet',x:x-1.1,y:y+.8,h:-1.05,place:'床下 '+num(n),power:circuit,capacity:15,info:'模擬15Aコンセント'});
+ equipment.push({id:tap,name:'電源タップ '+num(n),kind:'tap',x:x+.9,y:y,h:-.35,place:'座席 '+group[0].place.replace('座席 ','')+' 周辺',power:out,capacity:15,ports:8,info:'模擬15A・8口タップ'});
+ group.forEach(d=>d.power=tap);
+}
+const byId=Object.fromEntries(equipment.map(d=>[d.id,d]));
+const state={iso:true,decor:true,floor:true,failed:true,selected:'HUB-A',search:'',kind:'all',filter:'all',sort:'kind',underOnly:false,layers:{lan:true,power:false,ceiling:true,wifi:true},trial:0};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function chain(id,field='up'){const a=[];let d=byId[id];while(d&&!a.includes(d.id)){a.push(d.id);d=byId[d[field]]}return a}
+function affected(d){return state.failed&&chain(d.id).includes('HUB-A')}
+const loads={};for(const d of equipment){if(!Number.isFinite(d.amps))continue;for(const id of chain(d.id,'power'))loads[id]=(loads[id]||0)+d.amps}
+const load=d=>loads[d.id]||0;
+const ratio=d=>d.capacity?load(d)/d.capacity:0;
+const high=d=>ratio(d)>=.8-1e-9;
+const trialPath=()=>byId[state.selected]?.kind==='tap'?chain(state.selected,'power'):[];
+const simulated=d=>load(d)+(trialPath().includes(d.id)?state.trial:0);
+const fmt=n=>Number(n).toFixed(2).replace(/(\.\d)0$/,"$1");
+function attention(d){return affected(d)||d.patch==='missing'||high(d)}
+function visible(d){return state.layers.power||!powerKinds.has(d.kind)}
+function matches(d){return (d.id+' '+(d.sid||'')+' '+d.name+' '+(d.user||'')+' '+d.place).toLowerCase().includes(state.search.toLowerCase())}
+function color(d){if(powerKinds.has(d.kind)&&d.capacity){const r=simulated(d)/d.capacity;return r>1+1e-9?'#d94037':r>=.8-1e-9?'#edb321':'#0b887d'}return affected(d)?(d.id==='HUB-A'?'#d94037':'#e07652'):d.patch==='missing'?'#edb321':'#0b887d'}
+function badge(t,c=''){return '<span class="badge '+c+'">'+esc(t)+'</span>'}
+function badges(d){let s='';if(affected(d))s+=badge(d.id==='HUB-A'?'故障':'通信影響','red');if(d.patch==='missing')s+=badge('更新必要','amber');if(d.capacity){const r=ratio(d);s+=badge(Math.round(r*100)+'%',r>1+1e-9?'red':high(d)?'amber':'')}if(!s)s+=badge(d.patch==='unknown'?'更新未確認':'正常',d.patch==='unknown'?'gray':'');return s}
+function jump(id){return '<button class="linkbtn" data-jump="'+esc(id)+'">'+esc(id)+'</button>'}
+function route(id,field){return '<div class="route">'+chain(id,field).reverse().map(jump).join(' → ')+'</div>'}
+function dl(rows){return '<dl>'+rows.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'}
+function section(title,body){return '<section class="section"><h3>'+esc(title)+'</h3>'+body+'</section>'}
+function loadbar(d,extra=0){const value=load(d)+extra,r=value/d.capacity,cl=r>1+1e-9?'bad':r>=.8-1e-9?'warn':'';return '<div class="loadrow"><div class="loadlabel"><span>'+esc(d.id)+' '+(extra?'追加後':'登録負荷')+'</span><b class="'+(cl==='bad'?'alert':cl==='warn'?'warning':'')+'">'+fmt(value)+' / '+fmt(d.capacity)+' A（'+Math.round(r*100)+'%）</b></div><div class="bar"><i class="'+cl+'" style="width:'+Math.min(r*100,100)+'%"></i></div></div>'}
+const loadChildren=d=>equipment.filter(x=>x.power===d.id);
+function powerTable(children){return children.length?'<div class="loadtable"><table><thead><tr><th>接続機器</th><th>登録負荷</th></tr></thead><tbody>'+children.map(x=>'<tr><td>'+jump(x.id)+'</td><td>'+fmt(load(x))+' A</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">登録なし</p>'}
+function childLinks(children){return children.length?'<div class="miniList">'+children.map(x=>jump(x.id)).join('')+'</div>':'<p class="muted">登録なし</p>'}
+function renderDetail(){
+ const d=byId[state.selected],p=powerKinds.has(d.kind),children=equipment.filter(x=>x.up===d.id),desc=equipment.filter(x=>x.id!==d.id&&chain(x.id).includes(d.id)),powerChildren=loadChildren(d);
+ let left=section('基本情報',dl([['種別',kindNames[d.kind]],['設置場所',d.place],...(d.user?[['利用者',d.user],['資産番号',d.sid],['Windows更新',d.patch==='missing'?'更新が必要':d.patch==='unknown'?'未確認':'適用済み']]:[]),...(Number.isFinite(d.amps)?[['登録入力電流',fmt(d.amps)+' A']]:[]),...(d.capacity?[['定格',fmt(d.capacity)+' A']]:[]),...(d.ports?[['使用口数',powerChildren.length+' / '+d.ports+' 口']]:[])])+ '<p class="note">'+esc(d.info)+'</p>');
+ let middle=section(p?'電源系統':'接続関係',(p?'':'<p class="muted">ネットワーク</p>'+route(d.id,'up'))+'<p class="muted">電源</p>'+route(d.id,'power')+(p?'<p class="muted">直接接続機器</p>'+powerTable(powerChildren):children.length?'<p class="muted">直接接続機器</p>'+childLinks(children):''));
+ let right='';
+ if(p&&d.capacity){
+  const options=[[0,'追加なし'],[.8,'ノートPC 0.8 A'],[2.2,'デスクトップPC 2.2 A'],[3,'PC＋周辺機器 3.0 A'],[6,'高性能PC 6.0 A']];
+  const path=chain(d.id,'power').map(id=>byId[id]).filter(x=>x.capacity),over=path.filter(x=>simulated(x)>x.capacity+1e-9),full=d.ports&&powerChildren.length+(state.trial?1:0)>d.ports;
+  right=section('電源負荷'+(d.kind==='tap'?'・機器追加試算':''),loadbar(d)+(d.kind==='tap'?'<div class="trial"><label for="trial">追加機器</label><select id="trial">'+options.map(([a,t])=>'<option value="'+a+'"'+(state.trial===a?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'+ (state.trial?path.map(x=>loadbar(x,state.trial)).join('')+'<p class="'+(over.length||full?'alert':'warning')+'">'+(over.length?'定格超過：'+over.map(x=>x.id).join('・'):full?'空き口数不足':'登録値上は定格以内（要現地確認）')+'</p>':'')+'<p class="note">定格・口数・上流回路の登録値で試算。起動電流、未登録負荷等は未考慮。実設備の接続判断には使えません。</p>':'<p class="note">配下の登録入力電流の合計（模擬値）。80%はデモ用の警告設定です。</p>'));
+ }else if(d.kind==='hub'||d.kind==='ap'||d.kind==='core'){
+  right=section('通信影響','<p><strong>'+desc.filter(affected).length+' / '+desc.length+' 台</strong>（配下機器）</p>'+(affected(d)?'<p class="alert">故障箇所：HUB-A / 床下 F-12</p>':'')+childLinks(desc.filter(affected)));
+ }else{
+  const tap=chain(d.id,'power').map(id=>byId[id]).find(x=>x.kind==='tap');
+  right=section('状態・電源容量',badges(d)+(tap?loadbar(tap)+'<p>接続先 '+jump(tap.id)+'</p>':'')+(affected(d)?'<p>確認先 '+jump('HUB-A')+'</p>':''));
+ }
+ $('detail').innerHTML='<div class="detailhead"><h2>'+esc(d.id)+'　'+esc(d.name)+'</h2>'+badges(d)+'<button data-focus>3Dで位置を確認</button></div><div class="detailbody">'+left+middle+right+'</div>';
+}
+function listed(d){return matches(d)&&(state.kind==='all'||state.kind===d.kind||state.kind==='network'&&networkKinds.has(d.kind)||state.kind==='power'&&powerKinds.has(d.kind))&&(state.filter==='all'||state.filter==='attention'&&attention(d)||state.filter==='network'&&affected(d)||state.filter==='patch'&&d.patch==='missing'||state.filter==='load'&&high(d))}
+function renderList(scroll=false){const prev=$('rows').scrollTop;let rows=equipment.filter(listed);
+ const order=['core','hub','ap','printer','pc','tap','outlet','ups','circuit'],idSort=(a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true});
+ rows.sort((a,b)=>state.sort==='attention'?Number(attention(b))-Number(attention(a))||idSort(a,b):state.sort==='load'?ratio(b)-ratio(a)||idSort(a,b):state.sort==='name'?idSort(a,b):order.indexOf(a.kind)-order.indexOf(b.kind)||idSort(a,b));
+ $('listcount').textContent=rows.length+' / '+equipment.length+' 件';$('rows').innerHTML=rows.length?rows.map(d=>'<button class="item '+(d.id===state.selected?'selected':'')+'" data-id="'+esc(d.id)+'" aria-pressed="'+(d.id===state.selected)+'"><span class="itemtop"><strong>'+esc(d.id)+'</strong>'+badges(d)+'</span><small>'+esc(d.name)+' · '+esc(d.user||d.place)+'</small></button>').join(''):'<div class="empty">該当する機器はありません。</div>';
+ $('rows').scrollTop=prev;if(scroll)$('rows').querySelector('.selected')?.scrollIntoView({block:'nearest'});}
+let viewer;
+function render(scroll=false){const bad=pcs.filter(affected).length,missing=pcs.filter(d=>d.patch==='missing').length,hot=equipment.filter(d=>d.capacity&&high(d)).length;
+ $('stats').innerHTML='<span class="stat '+(bad?'alert':'')+'">通信影響 <b>'+bad+' / '+pcs.length+'</b> PC</span><span class="stat warning">更新必要 <b>'+missing+'</b> PC</span><span class="stat '+(hot?'warning':'')+'">電源高負荷 <b>'+hot+'</b> 系統・機器</span><button id="recover">'+(state.failed?'HUB-A 交換後を見る':'HUB-A 故障に戻す')+'</button>';
+ $('recover').onclick=()=>{state.failed=!state.failed;render()};
+ for(const [id,v] of [['decor',state.decor],['iso',state.iso],['plan',!state.iso],['floor',state.floor],['under',state.underOnly]]){$(id).classList.toggle('active',v);$(id).setAttribute('aria-pressed',v)}
+ $('floor').textContent='床透過 '+(state.floor?'ON':'OFF');
+ $('layers').innerHTML=Object.entries({lan:'LAN',power:'電源',ceiling:'天井配線',wifi:'Wi-Fi'}).map(([k,v])=>'<button data-layer="'+k+'" class="'+(state.layers[k]?'active':'')+'" aria-pressed="'+state.layers[k]+'">'+v+'</button>').join('');
+ const legend=[['#00bddf','選択中'],['#d94037','故障 / 電源定格超過'],['#e07652','通信影響'],['#0b887d','正常・定格内'],['#edb321','更新必要（黄マーカー）'+(state.layers.power?' / 高負荷':'')],['#439d8b','Wi-Fi（点線）']];
+ $('legend').innerHTML=legend.map(([c,t])=>'<span><i class="dot" style="background:'+c+'"></i>'+esc(t)+'</span>').join('');
+ renderList(scroll);renderDetail();viewer?.update();
+}
+function selectDevice(id,focus=true){const d=byId[id];if(!d)return;if(state.selected!==id)state.trial=0;state.selected=id;
+ if(powerKinds.has(d.kind)){state.layers.power=true;state.floor=true}if(d.h<0)state.floor=true;if(state.underOnly&&d.h>=0)state.underOnly=false;
+ // Ensure selections from the scene and connections always have a visible list row.
+ if(!listed(d)){state.search='';state.kind='all';state.filter='all';$('search').value='';$('kind').value='all';$('statusFilter').value='all'}
+ render(true);if(focus)viewer?.focus(id);}
+$('rows').onclick=e=>{const b=e.target.closest('[data-id]');if(b){const d=byId[b.dataset.id];if(state.selected!==d.id)state.trial=0;state.selected=d.id;if(powerKinds.has(d.kind)){state.layers.power=true;state.floor=true}if(d.h<0)state.floor=true;if(state.underOnly&&d.h>=0)state.underOnly=false;render(true);viewer?.focus(d.id)}};
+$('detail').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)selectDevice(b.dataset.jump);if(e.target.closest('[data-focus]'))selectDevice(state.selected)};
+$('detail').onchange=e=>{if(e.target.id==='trial'){const y=$('detail').querySelector('.detailbody').scrollTop;state.trial=Number(e.target.value);renderDetail();$('detail').querySelector('.detailbody').scrollTop=y;viewer?.update();$('trial')?.focus({preventScroll:true})}};
+for(const [id,key] of [['search','search'],['kind','kind'],['statusFilter','filter'],['sort','sort']])$(id).addEventListener(id==='search'?'input':'change',e=>{state[key]=e.target.value;renderList();viewer?.update()});
+$('decor').onclick=()=>{state.decor=!state.decor;render()};$('iso').onclick=()=>{state.iso=true;viewer?.home();render()};$('plan').onclick=()=>{state.iso=false;viewer?.home();render()};$('floor').onclick=()=>{state.floor=!state.floor;render()};$('under').onclick=()=>{state.underOnly=!state.underOnly;if(state.underOnly)state.floor=true;render()};$('resetView').onclick=()=>viewer?.home();
+$('layers').onclick=e=>{const b=e.target.closest('[data-layer]');if(b){state.layers[b.dataset.layer]=!state.layers[b.dataset.layer];render()}};
+function split(id,axis){const el=$(id);const resize=(x,y)=>{if(axis==='x'){const r=$('top').getBoundingClientRect();$('app').style.setProperty('--list',Math.max(260,Math.min(r.width*.55,r.right-x))+'px')}else{const r=$('app').getBoundingClientRect();$('app').style.setProperty('--detail',Math.max(160,Math.min(r.height*.65,r.bottom-y-25))+'px')}};
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);resize(e.clientX,e.clientY)};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))resize(e.clientX,e.clientY)};el.onkeydown=e=>{const r=el.getBoundingClientRect();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();resize(r.x+(e.key==='ArrowLeft'?-24:e.key==='ArrowRight'?24:0),r.y+(e.key==='ArrowUp'?-24:e.key==='ArrowDown'?24:0))}}}
+split('splitX','x');split('splitY','y');
+viewer=OfficeV31Scene({state,equipment,byId,chain,affected,color,matches,visible,render,selectDevice});
+window.officeV31={state,equipment,viewer,render,loads,chain,selectDevice};render(true);
+</script></body></html>
