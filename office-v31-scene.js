@@ -136,9 +136,9 @@ window.OfficeV31Scene = function (ctx) {
   const halo = B.MeshBuilder.CreateSphere('failed-hub-halo', { diameter: 4, segments: 16 }, scene); halo.material = haloMat; halo.isPickable = false;
   const beam=B.MeshBuilder.CreateCylinder('locator',{height:1,diameter:1,tessellation:40,cap:B.Mesh.NO_CAP},scene);
   const fade=new B.DynamicTexture('fade',{width:64,height:256},scene,false),fc=fade.getContext(),g=fc.createLinearGradient(0,0,0,256);
-  g.addColorStop(0,'rgba(0,230,255,0)');g.addColorStop(.7,'rgba(0,215,255,.30)');g.addColorStop(1,'rgba(0,207,255,.62)');
+  g.addColorStop(0,'rgba(0,230,255,.08)');g.addColorStop(.7,'rgba(0,215,255,.35)');g.addColorStop(1,'rgba(0,207,255,.62)');
   fc.fillStyle=g;fc.fillRect(0,0,64,256);fade.hasAlpha=true;fade.update();
-  beam.material=mat('locator-light','#ffffff',.82);beam.material.disableLighting=true;beam.material.emissiveTexture=fade;beam.material.emissiveColor=B.Color3.White();beam.material.opacityTexture=fade;beam.material.backFaceCulling=false;
+  beam.material=mat('locator-light','#ffffff',.82);beam.material.disableLighting=true;beam.material.diffuseColor=B.Color3.Black();beam.material.emissiveColor=C("#00b8f4");beam.material.opacityTexture=fade;beam.material.backFaceCulling=false;
   const selection=B.MeshBuilder.CreateTorus('focus',{diameter:1,thickness:.077,tessellation:48},scene);
   const rim=B.MeshBuilder.CreateTorus('rim',{diameter:1.105,thickness:.055,tessellation:48},scene);
   const panel=B.MeshBuilder.CreateBox('access-panel',{width:2.8,height:.055,depth:2},scene);
@@ -221,7 +221,7 @@ window.OfficeV31Scene = function (ctx) {
       n.mesh.setEnabled(visible(n.d) && (!state.underOnly || n.d.h < 0));
     }
     for (const p of patchMarkers) p.mesh.setEnabled(!state.underOnly && matches(p.d));
-    for (const l of labels) { l.mesh.position.set(l.d.x, height(l.d.h) + 1.4, l.d.y); l.mesh.setEnabled(l.d.id!==state.selected && visible(l.d) && matches(l.d) && (!state.underOnly || l.d.h < 0) && (!['tap','outlet','circuit'].includes(l.d.kind) || l.d.id===state.selected || related.power.has(l.d.id))); }
+    for (const l of labels) { l.mesh.position.set(l.d.x, height(l.d.h) + 1.4, l.d.y); l.mesh.setEnabled(l.wanted=l.d.id!==state.selected && visible(l.d) && matches(l.d) && (!state.underOnly || l.d.h < 0) && (!['tap','outlet','circuit'].includes(l.d.kind) || l.d.id===state.selected || related.power.has(l.d.id))); }
     for (const c of cables) {
       const enabled = state.layers[c.category] && (c.field !== 'power' || state.layers.power) && (state.floor || c.category === 'ceiling' || c.category === 'wifi') && (!state.underOnly || !['wifi','ceiling'].includes(c.category));
       c.mesh.setEnabled(!!enabled);
@@ -302,9 +302,18 @@ window.OfficeV31Scene = function (ctx) {
     const now=performance.now();marker(now);drawFlow(now);
     // Keep labels readable without letting nearby AP labels cover the selected PC.
     const screenScale = 2 * Math.tan(camera.fov / 2) / engine.getRenderHeight();
+    const viewport=camera.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight());
+    const project=m=>B.Vector3.Project(m.position,B.Matrix.IdentityReadOnly,scene.getTransformMatrix(),viewport);
+    const occupied=selectedLabel.isEnabled()?[project(selectedLabel)]:[];
     for (const l of labels) {
+      if(!l.wanted)continue;
+      const p=project(l.mesh);
+      const show=p.z>0&&p.z<1&&!occupied.some(q=>Math.abs(q.x-p.x)<141&&Math.abs(q.y-p.y)<30);
+      if(l.mesh.isEnabled()!==show)l.mesh.setEnabled(show);
+      if(!show)continue;
+      occupied.push(p);
       const distance = B.Vector3.Distance(camera.position, l.mesh.position);
-      l.mesh.scaling.setAll(Math.max(.02, screenScale * distance * 135 / 9));
+      l.mesh.scaling.setAll(Math.max(.02, screenScale * distance * 108 / 9));
     }
     scene.render();
   });
