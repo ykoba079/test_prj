@@ -16,7 +16,7 @@ function send(){
     if(modelReady){$('overlay'+side).hidden=enabled;$('overlay'+side).textContent='比較停止中';if(!enabled)clearMetrics(side)}
   }
 }
-function clearMetrics(side){for(const id of ['fps','update','rate'])$(id+side).textContent='—';$('detail'+side).textContent='探索時間：— / 変更数：—'}
+function clearMetrics(side){for(const id of ['fps','update'])$(id+side).textContent='—'}
 function replaceCanvas(side){
   const old=$('canvas'+side), c=document.createElement('canvas');
   c.id=old.id;c.setAttribute('aria-label',old.getAttribute('aria-label'));old.replaceWith(c);return c;
@@ -85,8 +85,6 @@ function handle(side,w,token,e){
     const enabled=state.mode==='both'||state.mode===(side==='L'?'full':'rgba');if(!enabled)return;
     $('fps'+side).textContent=d.fps.toFixed(1);
     $('update'+side).textContent=d.updates?d.updateMs.toFixed(2)+' ms':'—';
-    $('rate'+side).textContent=d.rate.toFixed(1);
-    $('detail'+side).textContent='探索：'+(d.scans?d.searchMs.toFixed(2)+' ms':'—')+' / 変更数：'+d.changed.toLocaleString();
   }else if(d.type==='error'){fail('比較画面 '+side+'：'+d.message)}
 }
 function fail(s){

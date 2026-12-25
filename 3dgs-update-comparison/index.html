@@ -16,10 +16,12 @@ header{display:flex;justify-content:flex-start;align-items:center;gap:12px;margi
 header .back{display:inline-flex;flex:0 0 38px;width:38px;height:38px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:6px;background:var(--panel);font-size:25px;line-height:1;color:var(--text);text-decoration:none}header .back:hover{background:#294451}header .back:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .stage{touch-action:none;cursor:grab;user-select:none}.stage.dragging{cursor:grabbing}.view h2 span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:620px){.view h2{font-size:12px}}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;border-top:0;border-bottom:1px solid var(--line);padding:10px 14px;gap:14px}.metric-fps strong{font-size:clamp(26px,4vw,38px);line-height:1.12;font-weight:750}.metric-update strong{font-size:clamp(16px,2vw,23px);font-weight:600}.view.left .metric-fps strong{color:var(--amber)}.view.right .metric-fps strong{color:var(--blue)}
+@media(max-width:620px){.metrics{grid-template-columns:1fr;gap:5px;padding:8px 7px}.metric-fps strong{font-size:24px}.metric-update strong{font-size:14px}}
 </style>
 <script defer src="../lhd-demo2026/vendor/babylon.js"></script>
 <script defer src="../lhd-demo2026/vendor/babylonjs.loaders.min.js"></script>
-<script defer src="app.js?v=20261226-camera"></script>
+<script defer src="app.js?v=20261226-fps"></script>
 </head>
 <body>
 <main>
@@ -38,8 +40,8 @@ header .back{display:inline-flex;flex:0 0 38px;width:38px;height:38px;align-item
 </div>
 <p class="status" id="status" role="status" aria-live="polite">モデルを読み込み中…</p>
 <div class="views">
-  <section class="view left" aria-label="従来方式"><h2><span>updateData()</span></h2><div class="stage" id="stageL"><canvas id="canvasL" aria-label="全体更新の3D表示"></canvas><div class="overlay" id="overlayL">初期化中…</div></div><div class="metrics"><div class="metric"><span>描画ループ FPS</span><strong id="fpsL">—</strong></div><div class="metric"><span>更新呼び出し</span><strong id="updateL">—</strong></div><div class="metric"><span>更新回数/秒</span><strong id="rateL">—</strong></div></div><div class="detail" id="detailL">探索時間：— / 変更数：—</div></section>
-  <section class="view right" aria-label="RGBAのみ更新"><h2><span>colorsTexture.update()</span></h2><div class="stage" id="stageR"><canvas id="canvasR" aria-label="RGBA更新の3D表示"></canvas><div class="overlay" id="overlayR">初期化中…</div></div><div class="metrics"><div class="metric"><span>描画ループ FPS</span><strong id="fpsR">—</strong></div><div class="metric"><span>更新呼び出し</span><strong id="updateR">—</strong></div><div class="metric"><span>更新回数/秒</span><strong id="rateR">—</strong></div></div><div class="detail" id="detailR">探索時間：— / 変更数：—</div></section>
+  <section class="view left" aria-label="従来方式"><h2><span>updateData()</span></h2><div class="metrics"><div class="metric metric-fps"><span title="描画ループのフレーム数/秒">FPS</span><strong id="fpsL">—</strong></div><div class="metric metric-update"><span title="JavaScript側の更新呼び出し時間">更新時間</span><strong id="updateL">—</strong></div></div><div class="stage" id="stageL"><canvas id="canvasL" aria-label="全体更新の3D表示"></canvas><div class="overlay" id="overlayL">初期化中…</div></div></section>
+  <section class="view right" aria-label="RGBAのみ更新"><h2><span>colorsTexture.update()</span></h2><div class="metrics"><div class="metric metric-fps"><span title="描画ループのフレーム数/秒">FPS</span><strong id="fpsR">—</strong></div><div class="metric metric-update"><span title="JavaScript側の更新呼び出し時間">更新時間</span><strong id="updateR">—</strong></div></div><div class="stage" id="stageR"><canvas id="canvasR" aria-label="RGBA更新の3D表示"></canvas><div class="overlay" id="overlayR">初期化中…</div></div></section>
 </div>
 </main>
 </body>
