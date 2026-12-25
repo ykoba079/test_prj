@@ -4,6 +4,7 @@ const B=self.BABYLON;
 let engine,scene,camera,mesh,raw,bytes,positions,original,rgba,texture,mode,bounds,count,demo;
 let baseY, sinX, cosX, centers, order, depths, keys, bins, cameraMesh;
 const BINS=16384;
+let pendingWave=false;
 let ready=false,failed=false,config={enabled:true,playing:false,phase:0,startedAt:0,speed:1,band:.26,angle:0,pitch:1.23,zoom:1};
 let lastPos=NaN,lastBand=NaN,lastAngle=NaN,lastPitch=NaN,lastZoom=NaN,frameCount=0,scans=0,updates=0,searchSum=0,updateSum=0,changedSum=0,lastReport=0;
 function fail(error){
@@ -167,7 +168,18 @@ function frame(){
     const pos=timePosition();
     const moved=pos!==lastPos||config.band!==lastBand;
     if(demo==='wave'){
-      if((moved||(mode==='rgba'&&cameraChanged))&&(mode!=='full'||(mesh.isReady()&&mesh._canPostToWorker!==false))){
+      if(mode==='full'){
+        // Do not count repeated renders of the previous positions while
+        // Babylon's asynchronous sort and texture upload are still pending.
+        if(pendingWave){
+          if(mesh._canPostToWorker===false)return;
+          pendingWave=false;
+        }else if(moved&&mesh.isReady()&&mesh._canPostToWorker!==false){
+          applyWave(pos,config.band,true);lastPos=pos;lastBand=config.band;
+          pendingWave=true;
+          return;
+        }
+      }else if(moved||cameraChanged){
         applyWave(pos,config.band,moved);lastPos=pos;lastBand=config.band;
       }
     }else if(moved&&(mode!=='full'||mesh.isReady())){

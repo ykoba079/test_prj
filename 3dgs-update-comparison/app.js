@@ -110,7 +110,7 @@ async function start(value,file){
       const canvas=replaceCanvas(side),sz=sizeCanvas(side);
       canvas.width=sz.width;canvas.height=sz.height;
       const off=canvas.transferControlToOffscreen();
-      const w=new Worker('renderer.js?v=20261226-wave');workers[side]=w;
+      const w=new Worker('renderer.js?v=20261226-wave2');workers[side]=w;
       w.onmessage=e=>handle(side,w,token,e);w.onerror=e=>{if(token===generation)fail('Workerの初期化に失敗しました：'+(e.message||'不明なエラー'))};
       const copy=raw.slice(0);
       w.postMessage({type:'init',canvas:off,raw:copy,bounds:b,mode:side==='L'?'full':'rgba',demo,...sz},[off,copy]);
