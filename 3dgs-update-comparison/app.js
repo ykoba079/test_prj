@@ -127,5 +127,5 @@ $('speed').addEventListener('change',()=>{rebase();state.speed=Number($('speed')
 $('band').addEventListener('change',()=>{state.band=Number($('band').value);send()});
 $('angle').addEventListener('input',()=>{state.angle=Number($('angle').value);send()});
 $('position').addEventListener('input',()=>{state.playing=false;state.phase=Number($('position').value)/100;state.startedAt=Date.now();$('play').textContent='再生';send()});
-function uiLoop(){if(modelReady){const p=fraction(currentPhase())*100;if(state.playing)$('position').value=String(p);$('posLabel').textContent=Math.round(p)+'%'}requestAnimationFrame(uiLoop)}
+function uiLoop(){if(modelReady){const p=fraction(currentPhase())*100;$('position').value=String(p);$('posLabel').textContent=Math.round(p)+'%'}requestAnimationFrame(uiLoop)}
 uiLoop();start('scan');

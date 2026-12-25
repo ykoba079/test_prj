@@ -22,6 +22,9 @@ function prepareRGBA(){
     rgba[d]=bytes[s];rgba[d+1]=bytes[s+1];rgba[d+2]=bytes[s+2];rgba[d+3]=bytes[s+3];
   }
 }
+function fitRadius(width,height){
+  return bounds.extent*2.2/Math.min(1,width/Math.max(1,height));
+}
 function init(d){
   if(!B)throw Error('Babylon.jsを読み込めません。');
   mode=d.mode;bounds=d.bounds;raw=d.raw;
@@ -31,7 +34,7 @@ function init(d){
   engine=new B.Engine(d.canvas,true,{audioEngine:false,stencil:false,preserveDrawingBuffer:false});
   engine.setSize(d.width,d.height);
   scene=new B.Scene(engine);scene.clearColor=new B.Color4(.078,.125,.165,1);
-  const target=B.Vector3.FromArray(bounds.center),radius=bounds.extent*2.2;
+  const target=B.Vector3.FromArray(bounds.center),radius=fitRadius(d.width,d.height);
   camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.23,radius,target,scene);
   camera.minZ=Math.max(.00001,bounds.extent*.0005);camera.maxZ=Math.max(1,bounds.extent*30);
   camera.fov=.66;camera.inertia=0;scene.activeCamera=camera;
@@ -111,7 +114,7 @@ self.onmessage=e=>{
   const d=e.data;
   try{
     if(d.type==='init')init(d);
-    else if(d.type==='resize'&&engine)engine.setSize(d.width,d.height);
+    else if(d.type==='resize'&&engine){engine.setSize(d.width,d.height);camera.radius=fitRadius(d.width,d.height);}
     else if(d.type==='state'){
       if(config.enabled!==d.state.enabled){
         frameCount=scans=updates=searchSum=updateSum=changedSum=0;lastReport=performance.now();
