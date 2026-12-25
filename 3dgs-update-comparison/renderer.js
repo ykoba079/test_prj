@@ -1,7 +1,9 @@
 'use strict';
 importScripts('../lhd-demo2026/vendor/babylon.js');
 const B=self.BABYLON;
-let engine,scene,camera,mesh,raw,bytes,positions,original,rgba,texture,mode,bounds,count;
+let engine,scene,camera,mesh,raw,bytes,positions,original,rgba,texture,mode,bounds,count,demo;
+let baseY, sinX, cosX, centers, order, depths, keys, bins, cameraMesh;
+const BINS=16384;
 let ready=false,failed=false,config={enabled:true,playing:false,phase:0,startedAt:0,speed:1,band:.26,angle:0,pitch:1.23,zoom:1};
 let lastPos=NaN,lastBand=NaN,lastAngle=NaN,lastPitch=NaN,lastZoom=NaN,frameCount=0,scans=0,updates=0,searchSum=0,updateSum=0,changedSum=0,lastReport=0;
 function fail(error){
@@ -27,7 +29,7 @@ function fitRadius(width,height){
 }
 function init(d){
   if(!B)throw Error('Babylon.jsを読み込めません。');
-  mode=d.mode;bounds=d.bounds;raw=d.raw;
+  mode=d.mode;demo=d.demo||'alpha';bounds=d.bounds;raw=d.raw;
   bytes=new Uint8Array(raw);positions=new Float32Array(raw);count=raw.byteLength/32;
   original=new Uint8Array(count);
   for(let i=0;i<count;i++)original[i]=bytes[i*32+27];
@@ -42,13 +44,14 @@ function init(d){
   // Packed data has already been loaded by Babylon.js on the main thread.
   // Do not flip coordinates again.
   mesh.updateData(raw,undefined,{flipY:false});
-  if(mode==='rgba')prepareRGBA();
+  if(demo==='alpha'&&mode==='rgba')prepareRGBA();
+  if(demo==='wave')prepareWaveCoordinates();
   lastReport=performance.now();
   engine.runRenderLoop(frame);
 }
 function timePosition(){
   const p=((config.phase+(config.playing?(Date.now()-config.startedAt)/4000*config.speed:0))%2+2)%2;
-  return p<=1?p:2-p;
+  return demo==='wave'?p:p<=1?p:2-p;
 }
 function apply(pos,band){
   const start=performance.now();
@@ -78,9 +81,72 @@ function apply(pos,band){
     updateSum+=performance.now()-scanned;updates++;
   }
 }
+// Wave: the same original positions, spatial frequency and phase are used on both sides.
+function prepareWaveCoordinates(){
+  baseY=new Float32Array(count);sinX=new Float32Array(count);cosX=new Float32Array(count);
+  const frequency=4*Math.PI/Math.max(bounds.hi[0]-bounds.lo[0],bounds.extent*.01);
+  for(let i=0;i<count;i++){
+    const t=(positions[i*8]-bounds.center[0])*frequency;
+    baseY[i]=positions[i*8+1];sinX[i]=Math.sin(t);cosX[i]=Math.cos(t);
+  }
+}
+function prepareWaveFast(){
+  // Babylon.js 8.45.3 internals: reuse its shader, textures and index buffer.
+  // Disable the standard sort worker only AFTER its initial sort finished.
+  centers=mesh._splatPositions;
+  order=mesh._splatIndex;
+  cameraMesh=mesh._cameraViewInfos?.get(camera.uniqueId)?.mesh;
+  texture=mesh.centersTexture;
+  const size=texture?.getSize();
+  if(!centers||!order||!cameraMesh||!size||centers.length!==size.width*size.height*4)
+    throw Error('中心座標・描画順のバッファを取得できません。');
+  mesh._worker?.terminate();mesh._worker=null;
+  mesh.alwaysSelectAsActiveMesh=true;
+  depths=new Float32Array(count);keys=new Uint16Array(count);bins=new Uint32Array(BINS);
+}
+function wavePositions(phase,band){
+  const a=band*bounds.extent*.32, s=Math.sin(phase*Math.PI), c=Math.cos(phase*Math.PI);
+  for(let i=0;i<count;i++){
+    const y=baseY[i]+a*(sinX[i]*c+cosX[i]*s);
+    positions[i*8+1]=y;
+    if(centers)centers[i*4+1]=y;
+  }
+}
+function sortWave(){
+  // Default Babylon scene is left-handed: larger view-space Z is farther away.
+  const m=camera.getViewMatrix().m, sign=scene.useRightHandedSystem?1:-1;
+  let lo=Infinity,hi=-Infinity;
+  for(let i=0,j=0;i<count;i++,j+=4){
+    const d=sign*(centers[j]*m[2]+centers[j+1]*m[6]+centers[j+2]*m[10]);
+    depths[i]=d;if(d<lo)lo=d;if(d>hi)hi=d;
+  }
+  const scale=(BINS-1)/Math.max(1e-12,hi-lo);
+  bins.fill(0);
+  for(let i=0;i<count;i++){
+    const bucket=Math.max(0,Math.min(BINS-1,Math.floor((depths[i]-lo)*scale)));
+    keys[i]=bucket;bins[bucket]++;
+  }
+  let offset=0;
+  for(let j=0;j<BINS;j++){const n=bins[j];bins[j]=offset;offset+=n;}
+  for(let i=0;i<count;i++)order[bins[keys[i]]++]=i;
+  // Babylon packs 16 splats per instance; padded entries have alpha zero.
+  for(let i=count;i<order.length;i++)order[i]=i;
+  cameraMesh.thinInstanceBufferUpdated('splatIndex');
+}
+function applyWave(pos,band,moved){
+  if(moved)wavePositions(pos,band);
+  const start=performance.now();
+  if(mode==='full')mesh.updateData(raw,undefined,{flipY:false});
+  else{
+    if(moved)texture.update(centers);
+    sortWave();
+  }
+  updateSum+=performance.now()-start;updates++;
+}
 function frame(){
   if(failed||!config.enabled)return;
   try{
+    const cameraChanged=config.angle!==lastAngle||config.pitch!==lastPitch;
     if(config.angle!==lastAngle){
       camera.alpha=-Math.PI/2+config.angle*Math.PI/180;lastAngle=config.angle;
     }
@@ -90,6 +156,7 @@ function frame(){
     if(!ready){
       scene.render();
       if(mesh.isReady()){
+        if(demo==='wave'&&mode==='rgba')prepareWaveFast();
         ready=true;lastReport=performance.now();
         self.postMessage({type:'ready',version:B.Engine.Version,count});
       }
@@ -98,7 +165,12 @@ function frame(){
     // A full update may wait for Babylon's sort worker. Do not flood it with
     // stale updates; use the current time as soon as the mesh can be updated.
     const pos=timePosition();
-    if((pos!==lastPos||config.band!==lastBand)&&(mode!=='full'||mesh.isReady())){
+    const moved=pos!==lastPos||config.band!==lastBand;
+    if(demo==='wave'){
+      if((moved||(mode==='rgba'&&cameraChanged))&&(mode!=='full'||(mesh.isReady()&&mesh._canPostToWorker!==false))){
+        applyWave(pos,config.band,moved);lastPos=pos;lastBand=config.band;
+      }
+    }else if(moved&&(mode!=='full'||mesh.isReady())){
       apply(pos,config.band);lastPos=pos;lastBand=config.band;
     }
     scene.render();frameCount++;

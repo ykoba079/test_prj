@@ -4,10 +4,11 @@ const DEFAULT_SPZ = '../models/%E4%BA%94%E7%95%B3%E5%BA%A7%E6%95%B7%E5%89%8D%E6%
 const inputs = ['play','reset','position','speed','band','angle'];
 const state = {phase:0,startedAt:Date.now(),playing:true,speed:1,band:.26,angle:0,pitch:1.23,zoom:1,mode:'both'};
 let workers = {}, generation=0, modelReady=false, sourceName='', count=0, readyCount=0;
+let demo='alpha', cachedRaw=null, cachedModel=null, cachedName='', chosenFile=null;
 function message(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error)}
 function enable(flag){for(const id of inputs)$(id).disabled=!flag}
 function currentPhase(){return ((state.phase+(state.playing?(Date.now()-state.startedAt)/4000*state.speed:0))%2+2)%2}
-function fraction(phase){return phase<=1?phase:2-phase}
+function fraction(phase){return demo==='wave'?phase/2:phase<=1?phase:2-phase}
 function rebase(){state.phase=currentPhase();state.startedAt=Date.now()}
 function send(){
   for(const [side,w] of Object.entries(workers)){
@@ -96,28 +97,39 @@ async function start(value,file){
   for(const side of ['L','R']){$('overlay'+side).hidden=false;$('overlay'+side).textContent='読み込み中…';clearMetrics(side)}
   if(!window.OffscreenCanvas||!HTMLCanvasElement.prototype.transferControlToOffscreen||!window.Worker){fail('このブラウザはOffscreenCanvasによる独立描画に対応していません。PC版Chrome等でお試しください。');return}
   try{
-    sourceName=file?file.name:value==='scan'?'五畳座敷前手水鉢.spz':'合成モデル（'+Number(value).toLocaleString()+'点）';
+    sourceName=file?file.name:value==='custom'?cachedName:value==='scan'?'五畳座敷前手水鉢.spz':'合成モデル（'+Number(value).toLocaleString()+'点）';
     message(sourceName+' を読み込み中…');
     // Keep the loading scene off the main render loop.
-    const raw=file?await decode(file):value==='scan'?await decode(DEFAULT_SPZ):synthetic(Number(value));
+    const useCache=cachedRaw&&cachedModel===value&&(!file||cachedName===file.name);
+    const raw=useCache?cachedRaw:file?await decode(file):value==='scan'?await decode(DEFAULT_SPZ):synthetic(Number(value));
     if(token!==generation)return;
+    cachedRaw=raw;cachedModel=value;cachedName=sourceName;
     const b=bounds(raw);count=raw.byteLength/32;
     message(count.toLocaleString()+' スプラット / 左右の描画環境を準備中…');
     for(const side of ['L','R']){
       const canvas=replaceCanvas(side),sz=sizeCanvas(side);
       canvas.width=sz.width;canvas.height=sz.height;
       const off=canvas.transferControlToOffscreen();
-      const w=new Worker('renderer.js?v=20261226-camera');workers[side]=w;
+      const w=new Worker('renderer.js?v=20261226-wave');workers[side]=w;
       w.onmessage=e=>handle(side,w,token,e);w.onerror=e=>{if(token===generation)fail('Workerの初期化に失敗しました：'+(e.message||'不明なエラー'))};
-      const copy=side==='L'?raw.slice(0):raw;
-      w.postMessage({type:'init',canvas:off,raw:copy,bounds:b,mode:side==='L'?'full':'rgba',...sz},[off,copy]);
+      const copy=raw.slice(0);
+      w.postMessage({type:'init',canvas:off,raw:copy,bounds:b,mode:side==='L'?'full':'rgba',demo,...sz},[off,copy]);
     }
     // A worker failing to produce a first frame should not leave the UI stuck.
     setTimeout(()=>{if(token===generation&&!modelReady&&Object.keys(workers).length)fail('描画環境の準備がタイムアウトしました。軽い合成モデルでもお試しください。')},60000);
   }catch(e){if(token===generation)fail(e.message||String(e))}
 }
-$('model').addEventListener('change',()=>start($('model').value));
-$('file').addEventListener('change',()=>{const f=$('file').files[0];if(f){$('model').value='custom';start('custom',f)}$('file').value=''});
+$('model').addEventListener('change',()=>{chosenFile=null;start($('model').value)});
+$('demo').addEventListener('change',()=>{
+  demo=$('demo').value;
+  $('positionLabel').textContent=demo==='wave'?'波の位相':'透明化範囲の位置';
+  $('bandLabel').textContent=demo==='wave'?'波の振幅':'透明化する幅';
+  $('band').options[0].textContent=demo==='wave'?'小':'狭い';
+  $('band').options[2].textContent=demo==='wave'?'大':'広い';
+  $('rightTitle').textContent=demo==='wave'?'centersTexture.update() + ソート':'colorsTexture.update()';
+  start($('model').value,chosenFile);
+});
+$('file').addEventListener('change',()=>{const f=$('file').files[0];if(f){chosenFile=f;cachedRaw=null;$('model').value='custom';start('custom',f)}$('file').value=''});
 $('mode').addEventListener('change',()=>{state.mode=$('mode').value;send()});
 $('play').addEventListener('click',()=>{rebase();state.playing=!state.playing;$('play').textContent=state.playing?'一時停止':'再生';send()});
 $('reset').addEventListener('click',()=>{state.phase=0;state.startedAt=Date.now();state.angle=0;state.pitch=1.23;state.zoom=1;$('angle').value='0';send()});
@@ -163,6 +175,6 @@ for(const side of ['L','R']){
     queueCamera();
   },{passive:false});
 }
-$('position').addEventListener('input',()=>{state.playing=false;state.phase=Number($('position').value)/100;state.startedAt=Date.now();$('play').textContent='再生';send()});
+$('position').addEventListener('input',()=>{state.playing=false;state.phase=Number($('position').value)/100*(demo==='wave'?2:1);state.startedAt=Date.now();$('play').textContent='再生';send()});
 function uiLoop(){if(modelReady){const p=fraction(currentPhase())*100;$('position').value=String(p);$('posLabel').textContent=Math.round(p)+'%'}requestAnimationFrame(uiLoop)}
 uiLoop();start('scan');
