@@ -2,8 +2,8 @@
 importScripts('../lhd-demo2026/vendor/babylon.js');
 const B=self.BABYLON;
 let engine,scene,camera,mesh,raw,bytes,positions,original,rgba,texture,mode,bounds,count;
-let ready=false,failed=false,config={enabled:true,playing:false,phase:0,startedAt:0,speed:1,band:.26,angle:0};
-let lastPos=NaN,lastBand=NaN,lastAngle=NaN,frameCount=0,scans=0,updates=0,searchSum=0,updateSum=0,changedSum=0,lastReport=0;
+let ready=false,failed=false,config={enabled:true,playing:false,phase:0,startedAt:0,speed:1,band:.26,angle:0,pitch:1.23,zoom:1};
+let lastPos=NaN,lastBand=NaN,lastAngle=NaN,lastPitch=NaN,lastZoom=NaN,frameCount=0,scans=0,updates=0,searchSum=0,updateSum=0,changedSum=0,lastReport=0;
 function fail(error){
   if(failed)return;failed=true;
   self.postMessage({type:'error',message:error?.message||String(error)});
@@ -23,7 +23,7 @@ function prepareRGBA(){
   }
 }
 function fitRadius(width,height){
-  return bounds.extent*2.2/Math.min(1,width/Math.max(1,height));
+  return bounds.extent*2.2*config.zoom/Math.min(1,width/Math.max(1,height));
 }
 function init(d){
   if(!B)throw Error('Babylon.jsを読み込めません。');
@@ -84,6 +84,8 @@ function frame(){
     if(config.angle!==lastAngle){
       camera.alpha=-Math.PI/2+config.angle*Math.PI/180;lastAngle=config.angle;
     }
+    if(config.pitch!==lastPitch){camera.beta=config.pitch;lastPitch=config.pitch}
+    if(config.zoom!==lastZoom){camera.radius=fitRadius(engine.getRenderWidth(),engine.getRenderHeight());lastZoom=config.zoom}
     // Render an initial frame and wait until the renderer's initial sort is ready.
     if(!ready){
       scene.render();

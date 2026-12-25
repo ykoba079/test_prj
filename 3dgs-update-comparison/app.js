@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const DEFAULT_SPZ = '../models/%E4%BA%94%E7%95%B3%E5%BA%A7%E6%95%B7%E5%89%8D%E6%89%8B%E6%B0%B4%E9%89%A2.spz';
 const inputs = ['play','reset','position','speed','band','angle'];
-const state = {phase:0,startedAt:Date.now(),playing:true,speed:1,band:.26,angle:0,mode:'both'};
+const state = {phase:0,startedAt:Date.now(),playing:true,speed:1,band:.26,angle:0,pitch:1.23,zoom:1,mode:'both'};
 let workers = {}, generation=0, modelReady=false, sourceName='', count=0, readyCount=0;
 function message(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error)}
 function enable(flag){for(const id of inputs)$(id).disabled=!flag}
@@ -109,7 +109,7 @@ async function start(value,file){
       const canvas=replaceCanvas(side),sz=sizeCanvas(side);
       canvas.width=sz.width;canvas.height=sz.height;
       const off=canvas.transferControlToOffscreen();
-      const w=new Worker('renderer.js');workers[side]=w;
+      const w=new Worker('renderer.js?v=20261226-camera');workers[side]=w;
       w.onmessage=e=>handle(side,w,token,e);w.onerror=e=>{if(token===generation)fail('Workerの初期化に失敗しました：'+(e.message||'不明なエラー'))};
       const copy=side==='L'?raw.slice(0):raw;
       w.postMessage({type:'init',canvas:off,raw:copy,bounds:b,mode:side==='L'?'full':'rgba',...sz},[off,copy]);
@@ -122,10 +122,49 @@ $('model').addEventListener('change',()=>start($('model').value));
 $('file').addEventListener('change',()=>{const f=$('file').files[0];if(f){$('model').value='custom';start('custom',f)}$('file').value=''});
 $('mode').addEventListener('change',()=>{state.mode=$('mode').value;send()});
 $('play').addEventListener('click',()=>{rebase();state.playing=!state.playing;$('play').textContent=state.playing?'一時停止':'再生';send()});
-$('reset').addEventListener('click',()=>{state.phase=0;state.startedAt=Date.now();state.angle=0;$('angle').value='0';send()});
+$('reset').addEventListener('click',()=>{state.phase=0;state.startedAt=Date.now();state.angle=0;state.pitch=1.23;state.zoom=1;$('angle').value='0';send()});
 $('speed').addEventListener('change',()=>{rebase();state.speed=Number($('speed').value);send()});
 $('band').addEventListener('change',()=>{state.band=Number($('band').value);send()});
 $('angle').addEventListener('input',()=>{state.angle=Number($('angle').value);send()});
+// Both OffscreenCanvas workers receive the same orbit camera state.
+let cameraSendPending=false;
+function queueCamera(){
+  if(cameraSendPending)return;
+  cameraSendPending=true;
+  requestAnimationFrame(()=>{cameraSendPending=false;send()});
+}
+function normalizeAngle(a){return ((a+180)%360+360)%360-180}
+for(const side of ['L','R']){
+  const stage=$('stage'+side);
+  let drag=null;
+  stage.addEventListener('pointerdown',e=>{
+    if(!modelReady||!e.isPrimary||e.button!==0)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    stage.setPointerCapture(e.pointerId);
+    stage.classList.add('dragging');
+    e.preventDefault();
+  });
+  stage.addEventListener('pointermove',e=>{
+    if(!modelReady||!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    drag.x=e.clientX;drag.y=e.clientY;
+    state.angle=normalizeAngle(state.angle-dx*.45);
+    state.pitch=Math.max(.15,Math.min(Math.PI-.15,state.pitch-dy*.008));
+    $('angle').value=String(Math.round(state.angle));
+    queueCamera();
+  });
+  function stopDrag(e){
+    if(drag?.id===e.pointerId){drag=null;stage.classList.remove('dragging')}
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,stopDrag);
+  stage.addEventListener('wheel',e=>{
+    if(!modelReady)return;
+    e.preventDefault();
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1);
+    state.zoom=Math.max(.4,Math.min(4,state.zoom*Math.exp(delta*.001)));
+    queueCamera();
+  },{passive:false});
+}
 $('position').addEventListener('input',()=>{state.playing=false;state.phase=Number($('position').value)/100;state.startedAt=Date.now();$('play').textContent='再生';send()});
 function uiLoop(){if(modelReady){const p=fraction(currentPhase())*100;$('position').value=String(p);$('posLabel').textContent=Math.round(p)+'%'}requestAnimationFrame(uiLoop)}
 uiLoop();start('scan');
