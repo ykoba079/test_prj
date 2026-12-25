@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3DGS 更新方法の比較 | Babylon.js</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#17242e;--line:#314653;--text:#eff5f8;--muted:#a6bbc8;--blue:#8cc9ec;--amber:#f1b56e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Yu Gothic UI",sans-serif}main{max-width:1500px;margin:auto;padding:22px clamp(12px,3vw,36px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:15px}h1{font-size:clamp(19px,3vw,29px);margin:0;font-weight:650}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}button,select,input{font:inherit}button,select,.upload{background:#223441;border:1px solid #45606e;border-radius:6px;color:var(--text);padding:8px 11px;min-height:40px}button{cursor:pointer}button:hover,.upload:hover{background:#294451}button:disabled,select:disabled,input:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,.upload:focus-within{outline:2px solid var(--blue);outline-offset:3px}button.primary{background:#327ca4;border-color:#5da5c8}button.primary:hover{background:#398bb5}input[type=range]{accent-color:var(--blue);width:100%;min-width:90px}.upload{cursor:pointer;position:relative;display:inline-flex;align-items:center;white-space:nowrap}.upload input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:9px;margin-bottom:15px}.field{display:flex;flex-direction:column;gap:4px;min-width:115px}.field label,.label{font-size:12px;color:var(--muted)}.field.wide{flex:1;min-width:140px}.status{margin:3px 0 13px;color:var(--muted);font-size:13px;min-height:20px}.views{display:grid;grid-template-columns:1fr 1fr;gap:14px}.view{border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#111b24;min-width:0}.view h2{font-size:clamp(14px,2vw,19px);margin:0;padding:12px 15px;background:var(--panel);border-bottom:1px solid var(--line);line-height:1.25}.view.left h2{border-left:4px solid var(--amber)}.view.right h2{border-left:4px solid var(--blue)}.stage{position:relative;height:clamp(210px,40vw,530px);background:#14202a;overflow:hidden}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;color:var(--muted);padding:12px;background:#14202ae8}.overlay[hidden]{display:none}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:13px 14px;background:var(--panel);border-top:1px solid var(--line)}.metric span{display:block;color:var(--muted);font-size:11px;line-height:1.35}.metric strong{display:block;font-variant-numeric:tabular-nums;font-size:clamp(17px,2.5vw,25px);font-weight:600;white-space:nowrap}.metric small{color:var(--muted);font-size:11px}.detail{padding:7px 14px;border-top:1px solid var(--line);color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}.info{font-size:12px;color:var(--muted);margin:14px 0 0}.info a{color:var(--blue)}.error{color:#ffb8a4}
+@media(max-width:620px){main{padding:12px 8px}header{align-items:flex-start}.views{gap:6px}.view h2{padding:9px 7px}.metrics{padding:9px 7px;gap:6px;grid-template-columns:1fr}.metric{display:flex;align-items:baseline;justify-content:space-between;gap:3px}.detail{padding:6px;font-size:11px}.stage{height:250px}.controls{padding:9px;gap:8px}.field{min-width:95px}.field.wide{min-width:120px}.status{font-size:12px}}
+</style>
+<script defer src="../lhd-demo2026/vendor/babylon.js"></script>
+<script defer src="../lhd-demo2026/vendor/babylonjs.loaders.min.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<main>
+<header><h1>3DGS 更新方法の比較</h1><a href="../">サンプル一覧</a></header>
+<div class="controls">
+  <div class="field"><label for="model">モデル</label><select id="model">
+    <option value="scan" selected>手水鉢（SPZ）</option><option value="100000">合成モデル（10万）</option><option value="500000">合成モデル（50万）</option><option value="custom" hidden>ローカルファイル</option>
+  </select></div>
+  <label class="upload">ファイルを開く<input id="file" type="file" accept=".spz,.splat,.ply" aria-label="SPZ・SPLAT・PLYファイルを開く"></label>
+  <div class="field"><label for="mode">比較モード</label><select id="mode"><option value="both">左右同時</option><option value="full">左のみ</option><option value="rgba">右のみ</option></select></div>
+  <button id="play" class="primary" disabled>一時停止</button><button id="reset" disabled>リセット</button>
+  <div class="field wide"><label for="position">透明化範囲の位置 <span id="posLabel">0%</span></label><input id="position" type="range" min="0" max="100" step="0.2" value="0" disabled></div>
+  <div class="field"><label for="speed">速度</label><select id="speed" disabled><option value=".5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option></select></div>
+  <div class="field"><label for="band">透明化する幅</label><select id="band" disabled><option value=".12">狭い</option><option value=".26" selected>標準</option><option value=".42">広い</option></select></div>
+  <div class="field wide"><label for="angle">カメラの向き</label><input id="angle" type="range" min="-180" max="180" value="0" step="1" disabled></div>
+</div>
+<p class="status" id="status" role="status" aria-live="polite">モデルを読み込み中…</p>
+<div class="views">
+  <section class="view left" aria-label="従来方式"><h2>左：updateData()</h2><div class="stage" id="stageL"><canvas id="canvasL" aria-label="全体更新の3D表示"></canvas><div class="overlay" id="overlayL">初期化中…</div></div><div class="metrics"><div class="metric"><span>描画ループ FPS</span><strong id="fpsL">—</strong></div><div class="metric"><span>更新呼び出し</span><strong id="updateL">—</strong></div><div class="metric"><span>更新回数/秒</span><strong id="rateL">—</strong></div></div><div class="detail" id="detailL">探索時間：— / 変更数：—</div></section>
+  <section class="view right" aria-label="RGBAのみ更新"><h2>右：RGBAテクスチャのみ更新</h2><div class="stage" id="stageR"><canvas id="canvasR" aria-label="RGBA更新の3D表示"></canvas><div class="overlay" id="overlayR">初期化中…</div></div><div class="metrics"><div class="metric"><span>描画ループ FPS</span><strong id="fpsR">—</strong></div><div class="metric"><span>更新呼び出し</span><strong id="updateR">—</strong></div><div class="metric"><span>更新回数/秒</span><strong id="rateR">—</strong></div></div><div class="detail" id="detailR">探索時間：— / 変更数：—</div></section>
+</div>
+<p class="info">指定したX座標の範囲にあるスプラットを透明化し、範囲外に出たスプラットは元の不透明度に戻します。左右は同一のデータ・時刻・カメラで動作します。処理時間はJavaScript側の平均値で、GPUの描画完了時間ではありません。左右同時ではGPUを共有するため、性能測定には「左のみ」「右のみ」も利用してください。比較用に基本のRGBAのみ使用し、球面調和関数（SH）は省略しています。</p>
+<p class="info"><a href="https://qiita.com/Ykoba791/items/664854ed5e8be83d2622">解説記事（前半）</a> · <a href="https://github.com/ykoba079/test_prj/tree/main/3dgs-update-comparison">ソースコード</a></p>
+</main>
+</body>
+</html>
