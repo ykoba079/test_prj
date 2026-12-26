@@ -3514,7 +3514,7 @@ function detectCartonRegions(image,region,frame){
  const mask=new Uint8Array(w*h),queue=new Int32Array(w*h),data=image.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const i=((region.y+y*step)*image.width+region.x+x*step)*4,r=data[i],g=data[i+1],b=data[i+2];
-  if(r>65&&g>40&&r-g>12&&g-b>8&&r-b>30&&r<g*1.8&&g>b*1.12)mask[y*w+x]=1;
+  if(r>23&&g>13&&r-g>5&&g-b>4&&r-b>12&&r<g*2.7&&g>b*1.06)mask[y*w+x]=1;
  }
  const candidates=[];
  for(let i=0;i<mask.length;i++){
@@ -3529,7 +3529,7 @@ function detectCartonRegions(image,region,frame){
    if(y<h-1&&mask[p+w]===1){mask[p+w]=2;queue[tail++]=p+w;}
   }
   const bw=(maxX-minX+1)*step,bh=(maxY-minY+1)*step;
-  if(tail<70||bw<17||bh<17||tail/((maxX-minX+1)*(maxY-minY+1))<.23)continue;
+  if(tail<38||bw<14||bh<14||tail/((maxX-minX+1)*(maxY-minY+1))<.20)continue;
   const rect={x:region.x+minX*step,y:region.y+minY*step,w:bw,h:bh};
   const center=locateObservedCell(rect.x+rect.w/2,rect.y+rect.h/2,frame);
   if(!center)continue;
@@ -3538,6 +3538,7 @@ function detectCartonRegions(image,region,frame){
    .map(([x,y])=>locateObservedCell(x,y,frame)).filter(Boolean);
   if(!corners.length)continue;
   const xs=corners.map(p=>p.x).concat(center.x),ys=corners.map(p=>p.y).concat(center.y);
+  if(Math.max(...xs)-Math.min(...xs)<.085||Math.max(...ys)-Math.min(...ys)<.070)continue;
   candidates.push({rect,x:center.x,y:center.y,left:Math.min(...xs)-.025,right:Math.max(...xs)+.025,low:Math.min(...ys)-.025,high:Math.max(...ys)+.025,shelfId:frame.marker.id});
  }
  return candidates.sort((a,b)=>b.rect.w*b.rect.h-a.rect.w*a.rect.h).slice(0,12);
@@ -3582,6 +3583,8 @@ function decodePackFrame(image,frame){
   const points=Object.values(result.location),x=points.reduce((n,p)=>n+p.x,0)/4,y=points.reduce((n,p)=>n+p.y,0)/4;
   if(seen.some(p=>Math.hypot(p.x-x,p.y-y)<10))return;seen.push({x,y});
   const located=locateObservedCell(x,y,frame);if(!located)return;
+  const corners=points.map(p=>locateObservedCell(p.x,p.y,frame)).filter(Boolean);
+  if(corners.length===4&&(Math.max(...corners.map(p=>p.x))-Math.min(...corners.map(p=>p.x))<.038||Math.max(...corners.map(p=>p.y))-Math.min(...corners.map(p=>p.y))<.038))return;
   recordPackObservation(parsed,located);
   d.lastQrCode=parsed.productId+" "+PACK_DEFS[parsed.type].name+" "+parsed.units+"個入 @"+located.shelfId;
   overlay.push(result.location);
