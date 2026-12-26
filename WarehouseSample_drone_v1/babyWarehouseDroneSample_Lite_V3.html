@@ -3163,8 +3163,8 @@ function initializeWarehouseIndexes(){
             ]});
         }
         const serial=Number(item.id.slice(4));
-        const type=serial%5===1?"B":"C", units=type==="B"?ball:caseUnits;
-        const count=Math.max(1,Math.min(4,Math.round(item.在庫数/units)));
+        const type=serial%3===0?"B":"C", units=type==="B"?ball:caseUnits;
+        const count=1+((serial*13+Math.floor(serial/7)*5)%4); // deterministic mock case count, 1–4
         item.packaging={type,unitsPerPack:units,dimensions:{...PACK_DEFS[type]}};
         item.cartonCount=count;
         item.在庫数=count*units;
