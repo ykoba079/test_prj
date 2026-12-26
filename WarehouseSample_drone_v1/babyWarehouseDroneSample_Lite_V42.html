@@ -1,0 +1,4050 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+        <title>Babylon Warehouse Lite V4.2 — 倉庫設備・近接QR撮影</title>
+
+        <style>
+            html, body {
+                overflow: hidden;
+                width: 100%;
+                height: 100%;
+                margin: 0;
+                padding: 0;
+                font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+                background-color: #f4efe6;
+            }
+            body {
+                display: flex;
+                flex-direction: column;
+            }
+            .divMgnLeft {
+                flex: 0 0 auto;
+                padding: 4px 8px;
+                font-size: 24px;
+                line-height: 1.35;
+                background: #efe6d6;
+                color: #232821;
+            }
+            #appShell {
+                flex: 1 1 auto;
+                min-height: 0;
+                display: flex;
+                width: 100%;
+            }
+            #canvasPane {
+                flex: 1 1 auto;
+                min-width: 0;
+                height: 100%;
+            }
+            #renderCanvas {
+                width: 100%;
+                height: 100%;
+                touch-action: none;
+                display: block;
+                border-right: 1px solid #51564d;
+            }
+            #productPanel {
+                flex: 0 0 460px;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                background: #f7f8f5;
+                border-left: 1px solid #c8cec4;
+                color: #1f261f;
+                min-height: 0;
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+            #productPanel > .panelSection, #productPanel > .productPanelHeader { flex-shrink: 0; }
+            #productList { min-height: 100px; }
+            .productPanelHeader {
+                padding: 10px 12px;
+                border-bottom: 1px solid #d7ddd2;
+                background: #edf2e9;
+            }
+            .productHeaderRow {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .productPanelTitle {
+                flex: 0 0 auto;
+                margin: 0;
+                font-size: 28px;
+                font-weight: 700;
+            }
+            .productPanelMeta {
+                margin-top: 6px;
+                font-size: 22px;
+                color: #526052;
+            }
+            #productListCompact {
+                display: none;
+                max-height: 22dvh;
+                overflow: auto;
+                margin-top: 6px;
+                border: 1px solid #d5ded0;
+                border-radius: 6px;
+                background: #ffffff;
+            }
+            .compactProductTable {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;
+                color: #263026;
+                font-size: 20px;
+                font-weight: 700;
+            }
+            .compactProductTable th,
+            .compactProductTable td {
+                padding: 7px 8px;
+                border-bottom: 1px solid #e1e6de;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                text-align: left;
+            }
+            .compactProductTable tr {
+                cursor: pointer;
+            }
+            .compactProductTable tr.is-active {
+                background: #fff4bf;
+            }
+            .compactProductTable tr.is-scanned {
+                background: #edf7e9;
+            }
+            .productListToggle {
+                flex: 0 0 auto;
+                min-height: 42px;
+                padding: 7px 10px;
+                border: 1px solid #aebba8;
+                border-radius: 6px;
+                background: #ffffff;
+                color: #263026;
+                font: inherit;
+                font-size: 20px;
+                cursor: pointer;
+            }
+            #productPanel.product-list-collapsed .productPanelMeta,
+            #productPanel.product-list-collapsed #productSearch,
+            #productPanel.product-list-collapsed #productList {
+                display: none;
+            }
+            #productPanel.product-list-collapsed #productListCompact {
+                display: block;
+            }
+            #productPanel:not(.product-list-collapsed) #productListCompact {
+                display: none;
+            }
+            .panelSection {
+                padding: 10px 12px;
+                border-bottom: 1px solid #d7ddd2;
+            }
+            .detailGrid {
+                display: grid;
+                grid-template-columns: 108px 1fr;
+                gap: 3px 8px;
+                font-size: 22px;
+                line-height: 1.45;
+                min-height: 87px;
+            }
+            .detailGrid dt {
+                color: #687466;
+            }
+            .detailGrid dd {
+                margin: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .collapsibleHeader {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                width: 100%;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                color: #263026;
+                font: inherit;
+                cursor: pointer;
+                text-align: left;
+            }
+            .collapsibleTitle {
+                flex: 0 0 auto;
+                font-weight: 700;
+                font-size: 24px;
+            }
+            .collapsibleSummary {
+                flex: 1 1 auto;
+                min-width: 0;
+                color: #526052;
+                font-size: 22px;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .collapsibleIcon {
+                flex: 0 0 auto;
+                color: #687466;
+                font-size: 22px;
+            }
+            .panelSection.is-collapsed .detailGrid {
+                display: none;
+            }
+            .panelSection.is-collapsed {
+                padding-top: 8px;
+                padding-bottom: 8px;
+            }
+            .panelSearch {
+                flex: 1 1 auto;
+                min-width: 0;
+                width: 100%;
+                box-sizing: border-box;
+                padding: 6px 8px;
+                border: 1px solid #bdc8b8;
+                border-radius: 6px;
+                background: #fff;
+                font: inherit;
+                font-size: 22px;
+            }
+            .toolbarGrid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .toolbarGrid.mode-only {
+                grid-template-columns: 1fr;
+            }
+            #modeToggleButton {
+                grid-column: 1 / -1;
+            }
+            .is-hidden {
+                display: none !important;
+            }
+            .panelButton {
+                min-height: 50px;
+                padding: 9px 12px;
+                border: 1px solid #aebba8;
+                border-radius: 6px;
+                background: #ffffff;
+                color: #263026;
+                font: inherit;
+                font-size: 22px;
+                cursor: pointer;
+            }
+            .panelButton:hover {
+                background: #eef5ea;
+            }
+            .panelButton:disabled {
+                cursor: not-allowed;
+                opacity: 0.55;
+                background: #eef0eb;
+            }
+            .panelButton.is-active {
+                background: #ece0ff;
+                border-color: #a46be8;
+                color: #35135c;
+            }
+            .droneStatusGrid {
+                display: grid;
+                grid-template-columns: 132px 1fr;
+                gap: 4px 8px;
+                margin-top: 8px;
+                font-size: 22px;
+                line-height: 1.45;
+            }
+            .droneStatusGrid dt {
+                color: #687466;
+            }
+            .droneStatusGrid dd {
+                margin: 0;
+            }
+            .progressTrack {
+                height: 8px;
+                margin-top: 8px;
+                border-radius: 999px;
+                background: #dbe3d6;
+                overflow: hidden;
+            }
+            #droneProgressBar {
+                width: 0%;
+                height: 100%;
+                background: #4b9d68;
+                transition: width 0.2s ease;
+            }
+            #droneCameraView {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 4 / 3;
+                object-fit: contain;
+                margin-top: 8px;
+                display: block;
+                border: 1px solid #9aa896;
+                border-radius: 6px;
+                background: #111;
+                box-sizing: border-box;
+            }
+            .droneReadout {
+                margin-top: 6px;
+                font-size: 22px;
+                color: #526052;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            #productList {
+                flex: 1 1 auto;
+                overflow: auto;
+            }
+            .productTable {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;
+                font-size: 22px;
+            }
+            .productTable th {
+                position: sticky;
+                top: 0;
+                z-index: 1;
+                padding: 10px 8px;
+                background: #dfe7dc;
+                border-bottom: 1px solid #c7d0c3;
+                text-align: left;
+                font-weight: 700;
+                cursor: pointer;
+                user-select: none;
+            }
+            .productTable th:hover {
+                background: #d2decf;
+            }
+            .productTable td {
+                padding: 10px 8px;
+                border-bottom: 1px solid #e1e6de;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .productTable tr {
+                cursor: pointer;
+            }
+            .productTable tr:hover,
+            .productTable tr.is-active {
+                background: #fff4bf;
+            }
+            .productTable tr.is-scanned {
+                background: #edf7e9;
+            }
+            .productTable tr.is-scanned.is-active {
+                background: #fff4bf;
+            }
+            .productTable tr.is-active td {
+                box-shadow: inset 3px 0 0 #ffb300;
+            }
+            .productTable .col-shelf {
+                width: 132px;
+            }
+            .productTable .col-box {
+                width: 178px;
+            }
+            .productTable .col-id {
+                width: 118px;
+            }
+            .productTable .col-quantity {
+                width: 100px;
+                text-align: right;
+            }
+            .productTable .col-stock {
+                width: 100px;
+                text-align: right;
+            }
+
+            @media (max-width: 640px) {
+                .divMgnLeft {
+                    display: none;
+                }
+
+                #appShell {
+                    flex-direction: column;
+                }
+
+                #canvasPane {
+                    flex: 1 1 auto;
+                    min-height: 62dvh;
+                    height: auto;
+                }
+
+                #renderCanvas {
+                    border-right: 0;
+                    border-bottom: 1px solid #51564d;
+                }
+
+                #productPanel {
+                    flex: 0 0 auto;
+                    width: 100%;
+                    max-height: 38dvh;
+                    min-height: 0;
+                    overflow: auto;
+                    border-left: 0;
+                }
+
+                .panelSection {
+                    padding: 6px 8px;
+                }
+
+                .toolbarGrid {
+                    gap: 4px;
+                }
+
+                .panelButton {
+                    min-height: 34px;
+                    padding: 6px 8px;
+                    font-size: 14px;
+                }
+
+                .collapsibleTitle {
+                    font-size: 15px;
+                }
+
+                .collapsibleSummary,
+                .collapsibleIcon,
+                .detailGrid,
+                .droneStatusGrid,
+                .droneReadout,
+                .productPanelMeta {
+                    font-size: 13px;
+                }
+
+                #productListCompact {
+                    max-height: 18dvh;
+                }
+
+                .compactProductTable {
+                    font-size: 13px;
+                }
+
+                .compactProductTable th,
+                .compactProductTable td {
+                    padding: 5px 6px;
+                }
+
+                .detailGrid {
+                    grid-template-columns: 64px 1fr;
+                    min-height: 0;
+                }
+
+                .droneStatusGrid {
+                    grid-template-columns: 64px 1fr;
+                    margin-top: 5px;
+                }
+
+                #droneCameraView {
+                    display: none;
+                }
+
+                .productPanelHeader {
+                    padding: 6px 8px;
+                }
+
+                .productPanelTitle {
+                    font-size: 16px;
+                }
+
+                .productListToggle {
+                    min-height: 32px;
+                    padding: 5px 8px;
+                    font-size: 13px;
+                }
+
+                .panelSearch {
+                    font-size: 14px;
+                }
+
+                .productTable {
+                    font-size: 13px;
+                }
+
+                .productTable th,
+                .productTable td {
+                    padding: 6px 5px;
+                }
+            }
+        .shelfReviewPanel{margin:8px 0;border:1px solid #d5cdb8;border-radius:5px;background:#fffdf6;padding:6px 8px;font-size:.92em}.shelfReviewPanel summary{cursor:pointer;font-weight:600;line-height:1.5}.shelfReviewPanel summary span{display:block;font-weight:normal;color:#705516;font-size:.86em}.reviewControls{display:flex;gap:7px;align-items:center;margin:7px 0}.reviewControls select{min-width:0;flex:1;padding:4px;border:1px solid #bfb9aa;background:#fff;border-radius:3px;color:#333}.reviewRows{max-height:245px;overflow:auto;border-top:1px solid #e0daca}.reviewRow{display:block;text-align:left;width:100%;background:white;color:#262622;border:0;border-bottom:1px solid #e1dccc;padding:7px 4px;font:inherit;cursor:pointer}.reviewRow:hover,.reviewRow:focus{background:#fff2cd}.reviewRow .reviewTitle{display:block;font-weight:bold}.reviewRow .reviewDetail{display:block;font-size:.87em;line-height:1.35;overflow-wrap:anywhere}.reviewRow.is-review .reviewTitle{color:#936200}.reviewRow.is-ok .reviewTitle{color:#28744e}.reviewRow.is-unvisited .reviewTitle{color:#696969}.reviewRow:focus-visible{outline:2px solid #b58416;outline-offset:-2px}
+.droneCameraOptions{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px;font-size:.86em;margin:7px 0;color:#535854}.droneCameraOptions label{display:flex;gap:5px;align-items:center;cursor:pointer}.droneCameraOptions span{font-size:.85em;color:#60776b}</style>
+
+        <script src="https://cdn.babylonjs.com/babylon.js"></script>
+        <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.js"></script>
+        <script src="https://cdn.babylonjs.com/materialsLibrary/babylon.gridMaterial.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    </head>
+
+   <body>
+    <div class="divMgnLeft">　【操作】 左ドラッグ：視点回転　右ドラッグ：視点平行移動　ホイール：拡大縮小 　マウスカーソルを重ねると情報表示　クリック：商品選択</div>
+
+     <div id="appShell">
+        <div id="canvasPane">
+            <canvas id="renderCanvas"></canvas>
+        </div>
+        <aside id="productPanel">
+            <details id="perfPanel" class="panelSection" style="font-size:14px;padding:5px 10px;flex-shrink:0;">
+                <summary style="cursor:pointer;font-weight:600">パフォーマンス計測</summary>
+                <div id="perfValues" style="font:12px/1.6 monospace;white-space:pre-line;margin-top:4px">計測待ち</div>
+            </details>
+            <div class="panelSection">
+                <div id="modeToolbar" class="toolbarGrid">
+                    <button id="modeToggleButton" class="panelButton" type="button">モード: 編集</button>
+                    <button id="heightToggleButton" class="panelButton editModeControl" type="button">高さ: 出荷数</button>
+                    <button id="clearSelectionButton" class="panelButton editModeControl" type="button">商品選択解除</button>
+                    <button id="resetCameraButton" class="panelButton editModeControl" type="button">視点リセット</button>
+                    <button id="focusSelectionButton" class="panelButton editModeControl" type="button">選択中の商品へ移動</button>
+                </div>
+            </div>
+            <div id="detailPanelSection" class="panelSection">
+                <button id="detailToggleButton" class="collapsibleHeader" type="button" aria-expanded="true">
+                    <span class="collapsibleTitle">選択商品</span>
+                    <span id="detailSummary" class="collapsibleSummary">未選択</span>
+                    <span id="detailToggleIcon" class="collapsibleIcon">閉じる</span>
+                </button>
+                <dl id="hoverDetails" class="detailGrid">
+                    <dt>棚ID</dt><dd data-detail-field="shelf">-</dd>
+                    <dt>箱ID</dt><dd data-detail-field="boxId">-</dd>
+                    <dt>商品ID</dt><dd data-detail-field="productId">-</dd>
+                    <dt>商品名</dt><dd data-detail-field="name">-</dd>
+                    <dt>出荷数</dt><dd data-detail-field="shipping">-</dd>
+                    <dt>在庫数</dt><dd data-detail-field="stock">-</dd>
+                    <dt>梱包</dt><dd data-detail-field="pack">-</dd>
+                    <dt>箱寸法 W×D×H</dt><dd data-detail-field="dimensions">-</dd>
+                    <dt>箱数</dt><dd data-detail-field="cartons">-</dd>
+                    <dt>ロット</dt><dd data-detail-field="lot">-</dd>
+                </dl>
+            </div>
+            <div id="droneInventorySection" class="panelSection">
+                <button id="droneToggleButton" class="panelButton" type="button">ドローン棚卸開始</button>
+                <button id="droneResetButton" class="panelButton is-hidden" type="button">リセット</button>
+                <dl class="droneStatusGrid">
+                    <dt>状態</dt><dd id="droneStatusText">待機中</dd>
+                    <dt>検出箱数</dt><dd id="droneScanCount">0 / 0</dd>
+                    <dt>検出個数</dt><dd id="droneUnitCount">0 / 0</dd>
+                    <dt>巡回棚</dt><dd id="droneVisitedCount">0 / 0</dd>
+                    <dt>部分撮影</dt><dd id="droneRetryCount">0</dd>
+                    <dt>未読取候補</dt><dd id="droneUnresolvedCount">0</dd>
+                    <dt>現在棚</dt><dd id="droneCurrentShelf">-</dd>
+                    <dt>読取</dt><dd id="droneQrReadout">OFF</dd>
+                </dl>
+                <div class="progressTrack"><div id="droneProgressBar"></div></div>
+                <details id="shelfReviewPanel" class="shelfReviewPanel"><summary>棚卸結果・要確認 <span id="reviewSummary">0 / 0</span></summary><div class="reviewControls"><label for="reviewFilter">表示対象</label><select id="reviewFilter"><option value="review">要確認のみ</option><option value="visited">巡回済みすべて</option><option value="unvisited">未巡回</option></select></div><div id="reviewRows" class="reviewRows">巡回すると結果が表示されます。</div><div class="droneReadout">棚を選択すると3D表示が移動します。台帳は自動更新しません。</div></details>
+                <div class="droneCameraOptions"><label><input id="droneFocusBlur" type="checkbox"> 光学ぼけ試験（棚撮影時）</label><span id="droneFocusStatus">RGB 800×600</span></div><canvas id="droneCameraView" width="800" height="600"></canvas>
+                <div class="droneReadout">ドローンカメラ（緑：QR検出 / 黄：未読取候補 / 水色：QR模様候補）</div>
+            </div>
+            <div class="productPanelHeader">
+                <div class="productHeaderRow">
+                    <p class="productPanelTitle">商品一覧</p>
+                    <button id="productListToggleButton" class="productListToggle" type="button" aria-expanded="false">開く</button>
+                    <input id="productSearch" class="panelSearch" type="search" placeholder="商品名・商品ID・箱ID・棚IDで検索">
+                </div>
+                <div id="productListCompact"></div>
+                <div id="productPanelMeta" class="productPanelMeta">出荷数順に表示</div>
+            </div>
+            <div id="productList"></div>
+        </aside>
+     </div>
+
+   </body>
+
+</html>
+
+
+<script>
+    const canvas = document.getElementById("renderCanvas"); // Get the canvas element
+    const engine = new BABYLON.Engine(canvas, true); // Generate the BABYLON 3D engine
+    const ITEM_HEIGHT_SCALE = 0.05;
+    const PACK_GRID = {halfWidth:.55,front:.40,labelOffset:.005,scanHeight:.43,far:1.86,near:1.48,close:1.38};
+    const SCAN_LIMIT = 5, POSITION_TOLERANCE = .065;
+    const PACK_DEFS = { C:{name:"ケース",width:.38,height:.35,depth:.36,label:.17}, B:{name:"ボール",width:.30,height:.25,depth:.29,label:.135} };
+    const BALL_UNITS = [6,6,4,10,10,5,4,2,4,4,6,5,12,12,10,10,10,20,12,24,5,10,6,8];
+    let niData = [];
+    let mkData = [];
+    const appState = {
+        mode: "edit",
+        heightMode: "fixed",
+        pendingHoverPick: false,
+        lastHoverMesh: null,
+        markerMeshes: [],
+        activeItemId: null,
+        itemById: new Map(),
+        productRows: new Map(),
+        compactRows: new Map(),
+        itemByBoxId: new Map(),
+        productMaster: new Map(),
+        shelfMaster: new Map(),
+        occupiedSlots: new Map(),
+        columnItems: new Map(),
+        markerVisible: false,
+        markersBySlot: new Map(),
+        droneItems: [],
+        cartons: [],
+        cartonBatches: new Map(),
+        cartonLabels: [],
+        labelMaterials: new Map(),
+        observations: new Map(),
+        observedByShelf: new Map(),
+        shelfReviews:new Map(),reviewMarkers:new Map(),reviewFilter:'review',reviewRenderDirty:true,reviewEvidence:new Map(),
+        observedUnits: 0,
+        expectedCases: 0,
+        expectedUnits: 0,
+        perf: { frames: 0, captures: 0, decodes: 0, decodeMs: 0, decodeTotal: 0, lastSample: 0, drawTotal: 0, drawPeak: 0 },
+        productSort: { key: "出荷数", direction: "desc" },
+        productSearch: "",
+        productListCollapsed: true,
+        detailCollapsed: true,
+        tapMoveEnabled: true,
+        camera: null,
+        itemLocationMarker: null,
+        itemHeightGuide: null,
+        itemLevelMarker: null,
+        drone: {
+            active: false,
+            paused: false,
+            started: false,
+            root: null,
+            scanCone: null,
+            rotors: [],
+            camera: null,
+            renderTarget: null,
+            cameraCopyPending: false,
+            captureRequested: false,
+            captureEpoch: 0,
+            nextCaptureAt: 0,
+            captureHz: 8,
+            scanPhase: "travel",
+            finished: false,
+            visited: new Set(),
+            captureContext: null,
+            searchQueue: [], targetOffset: null, candidateTracks: [], retryCount: 0, unresolvedCount: 0, scanFrames: 0, shelfRetries: 0,
+            imageData: null,
+            context: null,
+            nextPanelAt: 0,
+            route: [],
+            routeIndex: 0,
+            speed: 3,
+            scanRadius: 4.2,
+            scannedItemIds: new Set(),
+            currentShelfId: "-",
+            lastQrCode: "-",
+            qrDecoderReady: false,
+            qrDecodeError: "",
+            previousHeightMode: "fixed",
+            cardboardMaterial: null,
+            scannedMaterial: null
+        }
+    };
+    function createDensePickRackRows(){
+        const rowCodes = [
+            "A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
+            "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T",
+            "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD",
+            "AE", "AF", "AG", "AH"
+        ];
+        const rows = [];
+        for (let pairIndex=0; pairIndex<8; pairIndex++){
+            const startX = 4.5 + pairIndex * 4.8;
+            const segments = [
+                { startZ: 5, bayCount: 5 },
+                { startZ: 13.4, bayCount: 5 },
+                { startZ: 21.8, bayCount: 5 },
+                { startZ: 30.2, bayCount: 5 }
+            ];
+            rows.push({
+                code: rowCodes[pairIndex * 2],
+                startX,
+                z: 5,
+                rx: Math.PI / 2,
+                pickFace: true,
+                baySpacing: 1.2,
+                rackGroupBays: 5,
+                segments
+            });
+            rows.push({
+                code: rowCodes[pairIndex * 2 + 1],
+                startX: startX + 0.95,
+                z: 5,
+                rx: Math.PI / 2,
+                pickFace: true,
+                baySpacing: 1.2,
+                rackGroupBays: 5,
+                segments
+            });
+        }
+        return rows;
+    }
+
+    const WAREHOUSE = {
+        minX: 0,
+        maxX: 43,
+        minZ: -24,
+        maxZ: 42,
+        wallHeight: 5,
+        wallThickness: 0.35,
+        columnHeight: 5,
+        columns: [
+            {x: 24, z: 25},
+            {x: 43, z: 25},
+            {x: 24, z: 9},
+            {x: 43, z: 9},
+            {x: 22, z: -10},
+            {x: 43, z: -10}
+        ],
+        baySpacing: 1.5,
+        levels: [0.16, 1.16, 2.16],
+        rackRows: [
+            ...createDensePickRackRows(),
+            { code: "WA", z: 40.8, rx: 0, wallSide: true, segments: [{ startX: 4, bayCount: 12 }, { startX: 26, bayCount: 10 }] },
+            { code: "WB", z: 39.85, rx: 0, segments: [{ startX: 4, bayCount: 12 }, { startX: 26, bayCount: 10 }] }
+        ],
+        rack: {
+            bayWidth: 3,
+            depth: 0.9,
+            height: 3.4,
+            shelfThickness: 0.08,
+            postThickness: 0.08,
+            shelfLevels: [0.08, 1.08, 2.08],
+            rackGroupBays: 4,
+            slotInset: 0.75
+        }
+    };
+
+    const createScene = function () {
+        const scene = new BABYLON.Scene(engine);
+
+        const camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 72, new BABYLON.Vector3(21.5, 2, 5), scene);
+        camera.setTarget(new BABYLON.Vector3(21.5, 3, 5),);
+        camera.attachControl(canvas, true);
+        camera.wheelDeltaPercentage = 0.005;
+        camera.panningSensibility = 500;
+        appState.camera = camera;
+
+        const light = new BABYLON.HemisphericLight("light", new BABYLON.Vector3(0, 1, 0), scene);
+        light.intensity = 0.8;
+        createItemSelectionMarkers(scene);
+
+        createWarehouseShell(scene);
+        const fixtureStart = scene.meshes.length;
+        createWarehouseFixtures(scene);
+        mergeStaticFixtures(scene, scene.meshes.slice(fixtureStart));
+
+        // 荷データ読込
+        mkData = getMkData();
+        niData = getNiData();
+        initializeWarehouseIndexes();
+
+        const itemMaterialCache = createItemMaterialCache(scene);
+        for (let i=0; i<niData.length;i++){
+            const item = niData[i];
+            const myMaterial = getSharedItemMaterial(itemMaterialCache, niData[i].出荷数);
+            const itemSize = niData[i].size === "large"
+                ? {width: 1, height: 0.7, depth: 0.75}
+                : {width: 0.5, height: 0.5, depth: 0.5};
+            const box = BABYLON.MeshBuilder.CreateBox(niData[i].name, itemSize)
+            box.id = niData[i].id;
+            box.name = niData[i].name;
+            box.position.x = niData[i].x;
+            box.position.y = niData[i].y+ (niData[i].出荷数*ITEM_HEIGHT_SCALE)/4;
+            box.position.z = niData[i].z;
+            box.material = myMaterial;
+            niData[i].defaultMaterial = myMaterial;
+            box.x = niData[i].x;
+            box.y = niData[i].y;
+            box.z = niData[i].z;
+            box.shelfId = niData[i].shelfId;
+            box.qrSide = niData[i].qrSide;
+            box.出荷数 = niData[i].出荷数;
+            box.metadata = { type: "item", isPlaced: true, baseHeight: itemSize.height };
+            box.renderOutline = false;
+            box.outlineWidth = 0.1;
+            box.outlineColor = new BABYLON.Color3(0.64, 0.16, 1);
+            niData[i].box = box;
+            appState.itemById.set(String(box.id), niData[i]);
+            niData[i].hasDroneQr = hasLiteDroneQr(niData[i]);
+            // 遅延生成：QRは棚卸モードに初めて入るときに作る。
+            niData[i].qrItemSize = itemSize;
+            indexPlacedItem(item);
+
+            const dragBehavior = new BABYLON.PointerDragBehavior();
+            box.addBehavior(dragBehavior);
+
+            dragBehavior.onDragStartObservable.add((event)=>{
+                // ドラッグ開始
+                if(appState.mode !== "edit"){
+                    dragBehavior.moveAttached = false;
+                    dragBehavior._dragState = { blocked: true };
+                    setMarkersVisible(false);
+                    return;
+                }
+                dragBehavior.moveAttached = true;
+                dragBehavior._dragState = {
+                    hasMoved: false,
+                    startedPlaced: !!box.metadata.isPlaced,
+                    originalSlot: box.metadata.isPlaced
+                        ? { x: box.x, y: box.y, z: box.z, shelfId: box.shelfId || item.shelfId, qrSide: item.qrSide }
+                        : null,
+                    currentSnap: null
+                };
+                setMarkersVisible(true, box);
+            })
+            dragBehavior.onDragObservable.add((event)=>{
+                // ドラッグ中
+                if(appState.mode !== "edit"){
+                    dragBehavior.moveAttached = false;
+                    return;
+                }
+                const dragState = dragBehavior._dragState || {};
+                if(dragState.blocked){
+                    return;
+                }
+                if(!dragState.hasMoved){
+                    dragState.hasMoved = true;
+                    if(!dragState.startedPlaced){
+                        box.metadata.isPlaced = false;
+                    }
+                }
+                const ray = scene.createPickingRay(scene.pointerX, scene.pointerY, BABYLON.Matrix.Identity(), camera);
+                const hits = scene.multiPickWithRay(ray, function(mesh) {
+                    return mesh.metadata && mesh.metadata.type === "marker";
+                });
+
+                let snappedMarker = null;
+                for(let i=0; hits && i< hits.length; i++){
+                    if (hits[i].pickedMesh){
+                        const marker = hits[i].pickedMesh;
+                        if(!isSlotOccupiedByOtherBox(marker.x, marker.y, marker.z, box)){
+                            snappedMarker = marker;
+                            break;
+                        }else{
+                            //空いてないマーカーなのでフィットさせない
+                        }
+                    }
+                }
+                if(snappedMarker){
+                    dragBehavior.moveAttached = false;
+                    if (dragState.currentSnap?.id === snappedMarker.id) return;
+                    const previous = {x:box.x,z:box.z};
+                    unindexPlacedItem(item);
+                    // マーカーの座標をドラッグ中のBOXに設定
+                    box.x = snappedMarker.x;
+                    box.y = snappedMarker.y;
+                    box.z = snappedMarker.z;
+                    box.shelfId = snappedMarker.id;
+                    box.qrSide = snappedMarker.qrSide;
+                    syncItemLocation(item);
+                    box.metadata.isPlaced = true;
+                    indexPlacedItem(item);
+                    updateItemQrLabel(item);
+                    niBoxScaleSet(previous.x, previous.z);
+                    niBoxScaleSet(snappedMarker.x, snappedMarker.z);
+                    refreshMarkerSlot(previous.x, previous.z, box);
+                    refreshMarkerSlot(snappedMarker.x, snappedMarker.z, box);
+                    dragState.currentSnap = { id: snappedMarker.id, x: snappedMarker.x, z: snappedMarker.z };
+                }else{
+                    dragBehavior.moveAttached = true;
+                    if(dragState.currentSnap){
+                        niBoxScaleSet(dragState.currentSnap.x, dragState.currentSnap.z);
+                    }
+                    dragState.currentSnap = null;
+                    if(!dragState.startedPlaced){
+                        box.metadata.isPlaced = false;
+                    }
+                }
+            })
+            dragBehavior.onDragEndObservable.add((event)=>{
+                // ドラッグ終了
+                const dragState = dragBehavior._dragState || {};
+                if(appState.mode !== "edit" || dragState.blocked){
+                    dragBehavior._dragState = null;
+                    setMarkersVisible(false);
+                    return;
+                }
+                if(dragState.hasMoved && !dragState.currentSnap && dragState.originalSlot){
+                    const previous = {x:box.x,z:box.z};
+                    unindexPlacedItem(item);
+                    box.x = dragState.originalSlot.x;
+                    box.y = dragState.originalSlot.y;
+                    box.z = dragState.originalSlot.z;
+                    box.shelfId = dragState.originalSlot.shelfId;
+                    box.qrSide = dragState.originalSlot.qrSide;
+                    syncItemLocation(item);
+                    box.metadata.isPlaced = true;
+                    indexPlacedItem(item);
+                    updateItemQrLabel(item);
+                    niBoxScaleSet(previous.x, previous.z);
+                    niBoxScaleSet(box.x, box.z);
+                }else if(dragState.hasMoved && !dragState.currentSnap){
+                    unindexPlacedItem(item);
+                    box.metadata.isPlaced = false;
+                }
+                if(dragState.hasMoved) refreshDroneEligibility(item);
+                setMarkersVisible(false);
+                syncProductListAfterMove(item);
+                updateItemLocationMarker();
+                dragBehavior._dragState = null;
+            })
+        }
+
+        updateAllBoxHeights();
+        renderProductList();
+
+        const mkMaterial = new BABYLON.StandardMaterial("mkMaterial", scene);
+        mkMaterial.diffuseColor = new BABYLON.Color3(0.82, 0.89, 0.82);
+        const markerSource = BABYLON.MeshBuilder.CreateBox("markerTemplate", {width: 0.88, height: 0.05, depth: 0.88}, scene);
+        markerSource.material = mkMaterial;
+        markerSource.isVisible = false;
+        markerSource.isPickable = false;
+        for (let i=0;i<mkData.length;i++){
+            const box = markerSource.createInstance(mkData[i].id);
+            box.isVisible = true;
+            box.isPickable = true;
+            box.position.x = mkData[i].x;
+            box.position.y = mkData[i].y+0.035;
+            box.position.z = mkData[i].z;
+            box.id = mkData[i].id;
+            box.x = mkData[i].x; //商品を置いたときに使用する座標
+            box.y = mkData[i].y;
+            box.z = mkData[i].z;
+            box.name = "マーカー";
+            box.qrSide = mkData[i].qrSide;
+            box.metadata = { type: "marker" };
+            appState.markerMeshes.push(box);
+            appState.markersBySlot.set(slotKey(box.x,box.y,box.z),box);
+            box.freezeWorldMatrix();
+            box.setEnabled(false);
+        }
+        createWarehouseRacks(scene);
+        createInventoryDrone(scene);
+
+        scene.onPointerMove = function castRay(){
+            if (appState.mode !== 'edit' || appState.pendingHoverPick || performance.now() < (appState.nextHoverAt || 0)) {
+                return;
+            }
+            appState.pendingHoverPick = true;
+            appState.nextHoverAt = performance.now()+50;
+            requestAnimationFrame(function() {
+                appState.pendingHoverPick = false;
+                const hit = scene.pick(scene.pointerX, scene.pointerY, function(mesh) {
+                    return mesh.metadata && mesh.metadata.type === "item";
+                });
+                if (hit.pickedMesh){
+                    if(hit.pickedMesh !== appState.lastHoverMesh){
+                        appState.lastHoverMesh = hit.pickedMesh;
+                        // 荷データをボタンで表示する
+                        updateHoverDetailsFromMesh(hit.pickedMesh);
+                    }
+                }else if(appState.lastHoverMesh){
+                    appState.lastHoverMesh = null;
+                    updateHoverDetails(null);
+                }
+            });
+        }
+        scene.onPointerObservable.add((pointerInfo) => {
+            if(pointerInfo.type !== BABYLON.PointerEventTypes.POINTERPICK){
+                return;
+            }
+            const pickedMesh = pointerInfo.pickInfo?.pickedMesh;
+            if(pickedMesh && pickedMesh.metadata && pickedMesh.metadata.type === "item"){
+                setActiveItem(pickedMesh.id, true);
+                return;
+            }
+            if(pickedMesh && pickedMesh.metadata && pickedMesh.metadata.type === "marker"){
+                moveActiveItemToMarker(pickedMesh);
+            }
+        });
+        scene.registerBeforeRender(() => updateInventoryDrone(scene));
+
+        return scene;
+    };
+    const scene = createScene();
+    const instrumentation = new BABYLON.SceneInstrumentation(scene);
+    initPanelControls();
+    updateHoverDetails(null);
+    updateProductListCollapse();
+    engine.runRenderLoop(function () {
+            scene.render();
+            updatePerformanceMonitor();
+    });
+
+    function resizeEngineToCanvas(){
+        engine.resize();
+    }
+
+    window.addEventListener("resize", resizeEngineToCanvas);
+    window.addEventListener("orientationchange", () => {
+        window.setTimeout(resizeEngineToCanvas, 250);
+    });
+    window.setTimeout(resizeEngineToCanvas, 0);
+
+    if(window.ResizeObserver){
+        new ResizeObserver(resizeEngineToCanvas).observe(canvas);
+    }
+
+    function updateHoverDetailsFromMesh(pickedMesh){
+        const item = appState.itemById.get(String(pickedMesh.id));
+        updateHoverDetails(item || null);
+}
+
+function getItemShelfText(item){
+    if(!item.box || !item.box.metadata || !item.box.metadata.isPlaced){
+        return "仮置き";
+    }
+    return item.shelfId || item.box.shelfId || "-";
+}
+
+function renderDetails(targetId, item){
+    const target = document.getElementById(targetId);
+    if(!target){
+        return;
+    }
+    const values = item
+        ? {
+            shelf: getItemShelfText(item),
+            boxId: item.boxId || '-',
+            productId: item.productId || item.id,
+            name: item.name,
+            shipping: item.出荷数,
+            stock: `${item.在庫数}個`,
+            pack: `${PACK_DEFS[item.packaging.type]?.name || "-"} ${item.packaging.unitsPerPack}個入`,
+            cartons: `${item.cartonCount}箱 / 検出 ${detectedForItem(item).count}箱`,
+            dimensions: [item.packaging.dimensions.width,item.packaging.dimensions.depth,item.packaging.dimensions.height].map(v=>Math.round(v*100)).join("×")+" cm",
+            lot: item.lotNumber || "-"
+        }
+        : {
+            shelf: "-",
+            boxId: "-",
+            productId: "-",
+            name: "-",
+            shipping: "-",
+            stock: "-",
+            pack: "-",cartons: "-",lot: "-",dimensions:"-"
+        };
+    Object.keys(values).forEach(key => {
+        const field = target.querySelector(`[data-detail-field='${key}']`);
+        if(field){
+            field.textContent = values[key];
+            field.title = values[key] === "-" ? "" : String(values[key]);
+        }
+    });
+    updateDetailSummary(item);
+}
+
+function updateHoverDetails(item){
+    renderDetails("hoverDetails", item);
+}
+
+function updateDetailSummary(item){
+    const summary = document.getElementById("detailSummary");
+    if(!summary){
+        return;
+    }
+    const text = item
+        ? `${item.productId || "-"} / ${getItemShelfText(item)} / ${item.cartonCount}箱`
+        : "未選択";
+    summary.textContent = text;
+    summary.title = text;
+}
+
+function updateDetailCollapse(){
+    const section = document.getElementById("detailPanelSection");
+    const button = document.getElementById("detailToggleButton");
+    const icon = document.getElementById("detailToggleIcon");
+    if(section){
+        section.classList.toggle("is-collapsed", appState.detailCollapsed);
+    }
+    if(button){
+        button.setAttribute("aria-expanded", String(!appState.detailCollapsed));
+    }
+    if(icon){
+        icon.textContent = appState.detailCollapsed ? "開く" : "閉じる";
+    }
+}
+
+function updateProductListCollapse(){
+    const panel = document.getElementById("productPanel");
+    const button = document.getElementById("productListToggleButton");
+    if(panel){
+        panel.classList.toggle("product-list-collapsed", appState.productListCollapsed);
+    }
+    if(button){
+        button.setAttribute("aria-expanded", String(!appState.productListCollapsed));
+        button.textContent = appState.productListCollapsed ? "開く" : "閉じる";
+    }
+}
+
+function initPanelControls(){
+    const modeButton = document.getElementById("modeToggleButton");
+    if(modeButton){
+        modeButton.addEventListener("click", () => {
+            setAppMode(appState.mode === "edit" ? "drone" : "edit");
+        });
+    }
+
+    const search = document.getElementById("productSearch");
+    if(search){
+        search.addEventListener("input", () => {
+            appState.productSearch = search.value.trim();
+            clearTimeout(appState.searchTimer);
+            appState.searchTimer = setTimeout(renderProductList, 120);
+        });
+    }
+
+    const productListToggleButton = document.getElementById("productListToggleButton");
+    if(productListToggleButton){
+        productListToggleButton.addEventListener("click", () => {
+            appState.productListCollapsed = !appState.productListCollapsed;
+            updateProductListCollapse();
+        });
+    }
+
+    const detailToggleButton = document.getElementById("detailToggleButton");
+    if(detailToggleButton){
+        detailToggleButton.addEventListener("click", () => {
+            appState.detailCollapsed = !appState.detailCollapsed;
+            updateDetailCollapse();
+        });
+    }
+
+    const heightButton = document.getElementById("heightToggleButton");
+    if(heightButton){
+        heightButton.addEventListener("click", () => {
+            if(appState.mode !== "edit"){
+                return;
+            }
+            cycleHeightMode();
+            updatePanelButtons();
+        });
+    }
+
+    const clearButton = document.getElementById("clearSelectionButton");
+    if(clearButton){
+        clearButton.addEventListener("click", () => clearActiveItem());
+    }
+
+    const resetButton = document.getElementById("resetCameraButton");
+    if(resetButton){
+        resetButton.addEventListener("click", () => resetCameraView());
+    }
+
+    const focusButton = document.getElementById("focusSelectionButton");
+    if(focusButton){
+        focusButton.addEventListener("click", () => focusActiveItem());
+    }
+
+    const droneButton = document.getElementById("droneToggleButton");
+    if(droneButton){
+        droneButton.addEventListener("click", () => toggleDroneInventory());
+    }
+    const droneResetButton = document.getElementById("droneResetButton");
+    if(droneResetButton){
+        droneResetButton.addEventListener("click", () => resetDroneInventory());
+    }
+
+    document.getElementById("reviewFilter")?.addEventListener("change",e=>{appState.reviewFilter=e.target.value;appState.reviewRenderDirty=true;renderShelfReviewPanel();});
+    updatePanelButtons();
+    updateDetailCollapse();
+    renderDroneCameraIdleView();
+    updateDronePanel();
+}
+
+function updatePanelButtons(){
+    const modeButton = document.getElementById("modeToggleButton");
+    if(modeButton){
+        modeButton.textContent = appState.mode === "drone" ? "モード: ドローン棚卸" : "モード: 編集";
+        modeButton.classList.toggle("is-active", appState.mode === "drone");
+    }
+    const heightButton = document.getElementById("heightToggleButton");
+    if(heightButton){
+        const labels = {
+            fixed: "高さ: 固定",
+            shipping: "高さ: 出荷数",
+            stock: "高さ: 在庫数"
+        };
+        heightButton.textContent = labels[appState.heightMode] || labels.shipping;
+        heightButton.classList.toggle("is-active", appState.heightMode !== "fixed");
+        heightButton.disabled = appState.mode !== "edit";
+    }
+    const isDroneMode = appState.mode === "drone";
+    const toolbar = document.getElementById("modeToolbar");
+    if(toolbar){
+        toolbar.classList.toggle("mode-only", isDroneMode);
+    }
+    document.querySelectorAll(".editModeControl").forEach(control => {
+        control.classList.toggle("is-hidden", isDroneMode);
+    });
+    const droneSection = document.getElementById("droneInventorySection");
+    if(droneSection){
+        droneSection.classList.toggle("is-hidden", !isDroneMode);
+    }
+}
+
+function setAppMode(mode){
+    if(appState.mode === mode){
+        return;
+    }
+    appState.mode = mode;
+    if(mode === "drone"){
+        clearActiveItem();
+        stopDroneInventory({ keepPaused: false });
+        setDroneInventoryDisplayMode(true);
+        showStoppedDroneCameraView(true);
+    }else{
+        stopDroneInventory({ keepPaused: false });
+        setDroneInventoryDisplayMode(false);
+        renderDroneCameraIdleView();
+    }
+    niData.forEach(item=>updateProductRow(item.id));
+    updatePanelButtons();
+    updateDronePanel();
+}
+
+function resetCameraView(){
+    if(!appState.camera){
+        return;
+    }
+    appState.camera.alpha = -Math.PI / 2;
+    appState.camera.beta = Math.PI / 2.5;
+    appState.camera.radius = 72;
+    appState.camera.setTarget(new BABYLON.Vector3(21.5, 3, 5));
+}
+
+function focusActiveItem(){
+    const item = appState.itemById.get(String(appState.activeItemId));
+    if(!appState.camera || !item?.box){
+        return;
+    }
+    const x = item.box.metadata?.isPlaced ? item.box.x : item.box.position.x;
+    const z = item.box.metadata?.isPlaced ? item.box.z : item.box.position.z;
+    const y = Math.max(1.5, item.box.position.y);
+    appState.camera.setTarget(new BABYLON.Vector3(x, y, z));
+    appState.camera.radius = 18;
+}
+
+function moveActiveItemToMarker(marker){
+    if(appState.mode !== "edit" || !appState.tapMoveEnabled || !marker){
+        return false;
+    }
+
+    const item = appState.itemById.get(String(appState.activeItemId));
+    const box = item?.box;
+    if(!item || !box){
+        return false;
+    }
+    if(isSlotOccupiedByOtherBox(marker.x, marker.y, marker.z, box)){
+        return false;
+    }
+
+    const previousPosition = box.metadata?.isPlaced
+        ? { x: box.x, z: box.z }
+        : null;
+
+    unindexPlacedItem(item);
+    box.x = marker.x;
+    box.y = marker.y;
+    box.z = marker.z;
+    box.shelfId = marker.id;
+    box.qrSide = marker.qrSide;
+    syncItemLocation(item);
+    box.metadata.isPlaced = true;
+    indexPlacedItem(item);
+    refreshDroneEligibility(item);
+    updateItemQrLabel(item);
+
+    if(previousPosition){
+        niBoxScaleSet(previousPosition.x, previousPosition.z);
+    }
+    niBoxScaleSet(marker.x, marker.z);
+    syncProductListAfterMove(item);
+    updateItemLocationMarker();
+    updateHoverDetailsFromMesh(box);
+    setMarkersVisible(true,box,true);
+    return true;
+}
+
+function createQrTexture(scene, item){
+    const size = 192;
+    const texture = new BABYLON.DynamicTexture("qr_" + item.id, {width: size, height: size}, scene, false);
+    const context = texture.getContext();
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, size, size);
+    const qrPayload = item.qrPayload || `https://example.com/inventory/boxes/${encodeURIComponent(item.boxId || '-')}`;
+    if(window.QRious){
+        const qrCanvas = document.createElement("canvas");
+        try{
+            new window.QRious({
+                element: qrCanvas,
+                value: qrPayload,
+                size: size,
+                padding: 14,
+                level: "M",
+                foreground: "black",
+                background: "white"
+            });
+            context.clearRect(0, 0, size, size);
+            context.drawImage(qrCanvas, 0, 0, size, size);
+        }catch(error){
+            console.warn("QR generation failed", error);
+            drawQrUnavailableLabel(context, size);
+        }
+    }else{
+        drawQrUnavailableLabel(context, size);
+    }
+    texture.update(false);
+    return texture;
+}
+
+function drawQrUnavailableLabel(context, size){
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, size, size);
+    context.fillStyle = "#111111";
+    context.font = "bold 24px sans-serif";
+    context.textAlign = "center";
+    context.fillText("QR LIB", size / 2, size / 2 - 8);
+    context.fillText("NOT LOADED", size / 2, size / 2 + 24);
+}
+
+function hasLiteDroneQr(item){
+    const rowCode = String(item.shelfId || "").match(/^[A-Z]+/)?.[0] || "";
+    return !!item.qrPayload && ["A", "B", "C", "D", "E"].includes(rowCode);
+}
+
+function getDroneInventoryItems(){
+    return appState.droneItems;
+}
+
+function addItemQrLabel(scene, box, item, itemSize){
+    const qrMat = new BABYLON.StandardMaterial("qrMat_" + item.id, scene);
+    qrMat.diffuseTexture = createQrTexture(scene, item);
+    qrMat.diffuseTexture.updateSamplingMode(BABYLON.Texture.NEAREST_SAMPLINGMODE);
+    qrMat.specularColor = new BABYLON.Color3(0.02, 0.02, 0.02);
+    qrMat.backFaceCulling = false;
+    // V2では既存の読取精度を維持。実ラベル寸法は将来のモードで変更する。
+    const qrSize = item.qrLabelSize ?? (itemSize.height > 0.55 ? 0.62 : 0.48);
+    const qr = BABYLON.MeshBuilder.CreatePlane("qrLabel_" + item.id, {width: qrSize, height: qrSize}, scene);
+    qr.parent = box;
+    qr.material = qrMat;
+    qr.isPickable = false;
+    qr.setEnabled(false);
+    item.qrCode = item.qrPayload || `https://example.com/inventory/boxes/${encodeURIComponent(item.boxId || '-')}`;
+    item.qrLabel = qr;
+    item.qrItemSize = itemSize;
+    updateItemQrLabel(item);
+}
+
+function updateItemQrLabel(item){
+    const qr = item.qrLabel;
+    const size = item.qrItemSize;
+    if(!qr || !size){
+        return;
+    }
+    const offset = 0.03;
+    qr.position.set(0, 0, 0);
+    qr.rotation.set(0, 0, 0);
+    qr.scaling.set(1, 1, 1);
+    switch(item.qrSide || "posZ"){
+        case "negZ":
+            qr.position.z = -size.depth / 2 - offset;
+            qr.rotation.y = Math.PI;
+            qr.scaling.x = 1 / item.box.scaling.x;
+            qr.scaling.y = 1 / item.box.scaling.y;
+            break;
+        case "posX":
+            qr.position.x = size.width / 2 + offset;
+            qr.rotation.y = Math.PI / 2;
+            qr.scaling.x = 1 / item.box.scaling.z;
+            qr.scaling.y = 1 / item.box.scaling.y;
+            break;
+        case "negX":
+            qr.position.x = -size.width / 2 - offset;
+            qr.rotation.y = -Math.PI / 2;
+            qr.scaling.x = 1 / item.box.scaling.z;
+            qr.scaling.y = 1 / item.box.scaling.y;
+            break;
+        case "posZ":
+        default:
+            qr.position.z = size.depth / 2 + offset;
+            qr.rotation.y = 0;
+            qr.scaling.x = 1 / item.box.scaling.x;
+            qr.scaling.y = 1 / item.box.scaling.y;
+            break;
+    }
+}
+
+function getDroneCardboardMaterial(scene){
+    if(appState.drone.cardboardMaterial){
+        return appState.drone.cardboardMaterial;
+    }
+    const material = new BABYLON.StandardMaterial("droneInventoryCardboardMat", scene);
+    material.diffuseColor = new BABYLON.Color3(0.64, 0.48, 0.29);
+    material.specularColor = new BABYLON.Color3(0.025, 0.02, 0.015);
+    appState.drone.cardboardMaterial = material;
+    return material;
+}
+
+function getDroneScannedMaterial(scene){
+    if(appState.drone.scannedMaterial){
+        return appState.drone.scannedMaterial;
+    }
+    const material = new BABYLON.StandardMaterial("droneInventoryScannedMat", scene);
+    material.diffuseColor = new BABYLON.Color3(0.35, 0.82, 1);
+    material.emissiveColor = new BABYLON.Color3(0.04, 0.18, 0.22);
+    material.specularColor = new BABYLON.Color3(0.025, 0.035, 0.04);
+    appState.drone.scannedMaterial = material;
+    return material;
+}
+
+function setDroneInventoryDisplayMode(isActive){
+    const scene=appState.drone.root.getScene();
+    if(isActive){
+        appState.drone.previousHeightMode=appState.heightMode;
+        appState.heightMode="fixed";
+        updateAllBoxHeights();
+        niData.forEach(item=>item.box.setEnabled(false));
+        buildPhysicalInventory(scene);
+        updateReviewMarkers();rebuildDroneRenderList();
+    }else{
+        disposePhysicalInventory();
+        appState.reviewMarkerMesh?.setEnabled(false);
+        niData.forEach(item=>{item.box.setEnabled(true);item.box.material=item.defaultMaterial;});
+        appState.heightMode=appState.drone.previousHeightMode||"fixed";
+        updateAllBoxHeights();
+        rebuildDroneRenderList();
+    }
+    updatePanelButtons();
+}
+
+function setDroneBoxShapeMode(isActive){
+    niData.forEach(item => {
+        if(!item.box || !item.qrItemSize){
+            return;
+        }
+        if(isActive){
+            const baseHeight = item.qrItemSize.height;
+            item.box.scaling.x = baseHeight / item.qrItemSize.width;
+            item.box.scaling.z = baseHeight / item.qrItemSize.depth;
+            item.box.scaling.y = 1;
+        }else{
+            item.box.scaling.x = 1;
+            item.box.scaling.z = 1;
+        }
+        updateItemQrLabel(item);
+    });
+}
+
+function setQrLabelsVisible(isVisible){
+    niData.forEach(item => {
+        if(item.qrLabel){
+            item.qrLabel.setEnabled(isVisible && item.hasDroneQr);
+        }
+    });
+}
+
+function getDroneShelfLookDirection(qrSide){
+    switch(qrSide){
+        case "posX":
+            return new BABYLON.Vector3(-1, 0, 0);
+        case "negX":
+            return new BABYLON.Vector3(1, 0, 0);
+        case "posZ":
+            return new BABYLON.Vector3(0, 0, -1);
+        case "negZ":
+        default:
+            return new BABYLON.Vector3(0, 0, 1);
+    }
+}
+
+function createDroneRoutePoint(marker, lookDirection, standOffDistance, flightY, scanY, shelfId){
+    const point = new BABYLON.Vector3(
+        marker.x - lookDirection.x * standOffDistance,
+        flightY,
+        marker.z - lookDirection.z * standOffDistance
+    );
+    point.lookDirection = lookDirection;
+    point.scanTarget = new BABYLON.Vector3(marker.x, scanY, marker.z);
+    point.scanY = scanY;
+    point.shelfId = shelfId || marker.id;
+    return point;
+}
+
+function createDroneRouteTransitionPoint(marker, lookDirection, standOffDistance, flightY, scanY, shelfId){
+    const point = createDroneRoutePoint(marker, lookDirection, standOffDistance, flightY, scanY, shelfId);
+    point.isTransitionPoint = true;
+    return point;
+}
+
+function getDroneRouteDistance(a, b){
+    return Math.hypot(a.x - b.x, a.z - b.z, (a.y - b.y) * 0.35);
+}
+
+function createDroneRoute(){
+    const markers = mkData.slice()
+        .filter(marker => ["A", "B", "C", "D", "E"].includes(marker.rowCode))
+        .sort((a, b) => {
+            return a.rowIndex - b.rowIndex
+                || a.segmentIndex - b.segmentIndex
+                || a.bayIndex - b.bayIndex
+                || a.levelIndex - b.levelIndex;
+        });
+    const markersByPass = new Map();
+    markers.forEach(marker => {
+        const passKey = `${marker.rowIndex}:${marker.segmentIndex}`;
+        if(!markersByPass.has(passKey)){
+            markersByPass.set(passKey, []);
+        }
+        markersByPass.get(passKey).push(marker);
+    });
+    const standOffDistance = PACK_GRID.far;
+    const endClearance = 1.05;
+    const passes = [...markersByPass.values()].map(passMarkers => {
+        const lookDirection = getDroneShelfLookDirection(passMarkers[0].qrSide);
+        const travelAxis = Math.abs(lookDirection.x) > 0 ? "z" : "x";
+        const bayGroups = new Map();
+        passMarkers.forEach(marker => {
+            if(!bayGroups.has(marker.bayIndex)){
+                bayGroups.set(marker.bayIndex, []);
+            }
+            bayGroups.get(marker.bayIndex).push(marker);
+        });
+        const orderedBayGroups = [...bayGroups.values()]
+            .sort((a, b) => a[0][travelAxis] - b[0][travelAxis]);
+        const scanMarkers = [];
+        orderedBayGroups.forEach((bayMarkers, bayOrderIndex) => {
+            const orderedLevels = [...bayMarkers].sort((a, b) => {
+                const levelDiff = a.levelIndex - b.levelIndex;
+                return bayOrderIndex % 2 === 0 ? levelDiff : -levelDiff;
+            });
+            scanMarkers.push(...orderedLevels);
+        });
+        const firstScanMarker = scanMarkers[0];
+        const lastScanMarker = scanMarkers[scanMarkers.length - 1];
+        const entryScanY = firstScanMarker.y + PACK_GRID.scanHeight;
+        const exitScanY = lastScanMarker.y + PACK_GRID.scanHeight;
+        const entryMarker = {...firstScanMarker};
+        const exitMarker = {...lastScanMarker};
+        entryMarker[travelAxis] -= endClearance;
+        exitMarker[travelAxis] += endClearance;
+        const points = [
+            createDroneRouteTransitionPoint(entryMarker, lookDirection, standOffDistance, firstScanMarker.y + PACK_GRID.scanHeight+.04, entryScanY, firstScanMarker.id),
+            ...scanMarkers.map(marker => createDroneRoutePoint(marker, lookDirection, standOffDistance, marker.y + PACK_GRID.scanHeight+.04, marker.y + PACK_GRID.scanHeight, marker.id)),
+            createDroneRouteTransitionPoint(exitMarker, lookDirection, standOffDistance, lastScanMarker.y + PACK_GRID.scanHeight+.04, exitScanY, lastScanMarker.id)
+        ];
+        return {
+            rowIndex: passMarkers[0].rowIndex,
+            segmentIndex: passMarkers[0].segmentIndex,
+            points,
+            start: points[0],
+            end: points[points.length - 1]
+        };
+    });
+    const route = [];
+    if(passes.length === 0){
+        return route;
+    }
+    const remainingPasses = [...passes];
+    let currentPassIndex = remainingPasses.findIndex(pass => pass.rowIndex === 0 && pass.segmentIndex === 0);
+    if(currentPassIndex < 0){
+        currentPassIndex = 0;
+    }
+    let currentPosition = remainingPasses[currentPassIndex].start;
+    while(remainingPasses.length > 0){
+        const [pass] = remainingPasses.splice(currentPassIndex, 1);
+        const forwardDistance = getDroneRouteDistance(currentPosition, pass.start);
+        const reverseDistance = getDroneRouteDistance(currentPosition, pass.end);
+        const passPoints = reverseDistance < forwardDistance ? [...pass.points].reverse() : pass.points;
+        route.push(...passPoints);
+        currentPosition = passPoints[passPoints.length - 1];
+        currentPassIndex = 0;
+        let nearestDistance = Infinity;
+        remainingPasses.forEach((candidate, index) => {
+            const distance = Math.min(
+                getDroneRouteDistance(currentPosition, candidate.start),
+                getDroneRouteDistance(currentPosition, candidate.end)
+            );
+            if(distance < nearestDistance){
+                nearestDistance = distance;
+                currentPassIndex = index;
+            }
+        });
+    }
+    return route;
+}
+
+function createInventoryDrone(scene){
+    const drone = appState.drone;
+    drone.route = createDroneRoute();
+    drone.rotors = [];
+
+    const bodyMat = new BABYLON.StandardMaterial("inventoryDroneBodyMat", scene);
+    bodyMat.diffuseColor = new BABYLON.Color3(0.12, 0.16, 0.18);
+    bodyMat.specularColor = new BABYLON.Color3(0.04, 0.04, 0.04);
+    const rotorMat = new BABYLON.StandardMaterial("inventoryDroneRotorMat", scene);
+    rotorMat.diffuseColor = new BABYLON.Color3(0.05, 0.06, 0.07);
+    const scanMat = new BABYLON.StandardMaterial("inventoryDroneScanMat", scene);
+    scanMat.diffuseColor = new BABYLON.Color3(0.36, 0.78, 1);
+    scanMat.emissiveColor = new BABYLON.Color3(0.08, 0.18, 0.24);
+    scanMat.alpha = 0.22;
+    scanMat.backFaceCulling = false;
+
+    const root = new BABYLON.TransformNode("inventoryDrone", scene);
+    const body = BABYLON.MeshBuilder.CreateBox("inventoryDroneBody", {width: 0.9, height: 0.22, depth: 0.65}, scene);
+    body.parent = root;
+    body.material = bodyMat;
+    body.isPickable = false;
+
+    [
+        {x: -0.75, z: -0.6},
+        {x: 0.75, z: -0.6},
+        {x: -0.75, z: 0.6},
+        {x: 0.75, z: 0.6}
+    ].forEach(pos => {
+        const arm = BABYLON.MeshBuilder.CreateBox("inventoryDroneArm", {width: 0.95, height: 0.06, depth: 0.06}, scene);
+        arm.parent = root;
+        arm.position.set(pos.x / 2, 0, pos.z / 2);
+        arm.rotation.y = Math.atan2(pos.z, pos.x);
+        arm.material = bodyMat;
+        arm.isPickable = false;
+
+        const rotor = BABYLON.MeshBuilder.CreateCylinder("inventoryDroneRotor", {diameter: 0.5, height: 0.035, tessellation: 24}, scene);
+        rotor.parent = root;
+        rotor.position.set(pos.x, 0.08, pos.z);
+        rotor.material = rotorMat;
+        rotor.isPickable = false;
+        drone.rotors.push(rotor);
+    });
+
+    const scanCone = createDroneCameraFrustum(scene, scanMat, drone.scanRadius);
+    scanCone.parent = root;
+
+    root.position.copyFrom(drone.route[0]);
+    if(drone.route[0]?.lookDirection){
+        root.rotation.y = Math.atan2(drone.route[0].lookDirection.x, drone.route[0].lookDirection.z);
+    }
+    root.setEnabled(false);
+    drone.root = root;
+    drone.scanCone = scanCone;
+
+    const droneCamera = new BABYLON.FreeCamera("inventoryDroneCamera", drone.route[0].clone(), scene);
+    droneCamera.minZ = 0.05;
+    droneCamera.maxZ = 80;
+    droneCamera.fov = 1.05;
+    droneCamera.fovMode = BABYLON.Camera.FOVMODE_VERTICAL_FIXED;
+    droneCamera.mode = BABYLON.Camera.PERSPECTIVE_CAMERA;
+    const droneCameraAspect = 4 / 3;
+    const droneProjectionMatrix = BABYLON.Matrix.PerspectiveFovLH(droneCamera.fov, droneCameraAspect, droneCamera.minZ, droneCamera.maxZ);
+    droneCamera.getProjectionMatrix = function(){
+        return droneProjectionMatrix;
+    };
+    drone.camera = droneCamera;
+
+    const renderTarget = new BABYLON.RenderTargetTexture("inventoryDroneCameraTarget", {width: 800, height: 600}, scene, false);
+    renderTarget.activeCamera = droneCamera;
+    renderTarget.renderList = [];
+    renderTarget.refreshRate = 0; // capture on request
+    drone.renderTarget = renderTarget;
+    rebuildDroneRenderList();
+    renderTarget.onAfterUnbindObservable.add(readDroneFrame);
+}
+
+function createDroneCameraFrustum(scene, material, scanRadius){
+    const root = new BABYLON.TransformNode("inventoryDroneCameraFrustumRoot", scene);
+    const nearZ = 0.45;
+    const farZ = scanRadius * 1.55;
+    const halfHeight = 1.85;
+    const halfWidth = halfHeight * 4 / 3;
+    const positions = [
+        0, -0.05, nearZ,
+        -halfWidth, -halfHeight, farZ,
+        halfWidth, -halfHeight, farZ,
+        halfWidth, halfHeight, farZ,
+        -halfWidth, halfHeight, farZ
+    ];
+    const indices = [
+        0, 1, 2,
+        0, 2, 3,
+        0, 3, 4,
+        0, 4, 1,
+        1, 4, 3,
+        1, 3, 2
+    ];
+    const normals = [];
+    BABYLON.VertexData.ComputeNormals(positions, indices, normals);
+    const vertexData = new BABYLON.VertexData();
+    vertexData.positions = positions;
+    vertexData.indices = indices;
+    vertexData.normals = normals;
+
+    const frustum = new BABYLON.Mesh("inventoryDroneCameraFrustum", scene);
+    vertexData.applyToMesh(frustum);
+    frustum.parent = root;
+    frustum.material = material;
+    frustum.isPickable = false;
+
+    const apex = new BABYLON.Vector3(0, -0.05, nearZ);
+    const corners = [
+        new BABYLON.Vector3(-halfWidth, -halfHeight, farZ),
+        new BABYLON.Vector3(halfWidth, -halfHeight, farZ),
+        new BABYLON.Vector3(halfWidth, halfHeight, farZ),
+        new BABYLON.Vector3(-halfWidth, halfHeight, farZ)
+    ];
+    const outline = BABYLON.MeshBuilder.CreateLines("inventoryDroneCameraFrustumOutline", {
+        points: [
+            apex, corners[0], corners[1], apex, corners[2], corners[3], apex,
+            corners[0], corners[3], corners[2], corners[1], corners[0]
+        ]
+    }, scene);
+    outline.parent = root;
+    outline.color = new BABYLON.Color3(0.12, 0.85, 1);
+    outline.isPickable = false;
+
+    return root;
+}
+
+function toggleDroneInventory(){
+    if(appState.mode !== "drone"){
+        setAppMode("drone");
+    }
+    const drone = appState.drone;
+    if(drone.active){
+        stopDroneInventory();
+        updateDronePanel();
+        return;
+    }
+    if(isDroneInventoryComplete()){
+        startDroneInventory();
+        return;
+    }
+    if(drone.paused){
+        resumeDroneInventory();
+        return;
+    }
+    startDroneInventory();
+}
+
+function startDroneInventory(){
+    const drone = appState.drone;
+    resetDroneInventoryState();
+    drone.started = true;
+    drone.paused = false;
+    drone.active = true;
+    drone.nextCaptureAt = 0;
+    if(drone.root && drone.route.length > 0){
+        drone.root.position.copyFrom(drone.route[0]);
+        if(drone.route[0]?.lookDirection){
+            drone.root.rotation.y = Math.atan2(drone.route[0].lookDirection.x, drone.route[0].lookDirection.z);
+        }
+        drone.root.setEnabled(true);
+    }
+    renderDroneCameraView();
+    updateDronePanel();
+}
+
+function resumeDroneInventory(){
+    const drone = appState.drone;
+    drone.paused = false;
+    drone.started = true;
+    drone.active = true;
+    drone.nextCaptureAt = 0;
+    if(drone.root){
+        drone.root.setEnabled(true);
+    }
+    renderDroneCameraView();
+    updateDronePanel();
+}
+
+function resetDroneInventory(){
+    stopDroneInventory({ keepPaused: false });
+    resetDroneInventoryState();
+    showStoppedDroneCameraView(true);
+    updateDronePanel();
+}
+
+function resetDroneInventoryState(){
+ const d=appState.drone;invalidateDroneCapture();clearObservations();
+ d.scannedItemIds.clear();d.visited.clear();d.scanPhase="travel";d.finished=false;d.searchQueue=[];d.targetOffset=null;d.candidateTracks=[];d.retryCount=0;d.unresolvedCount=0;d.scanFrames=0;d.shelfRetries=0;
+ d.currentShelfId="-";d.lastQrCode="-";d.qrDecodeError="";d.routeIndex=0;d.started=false;d.paused=false;
+ if(d.root&&d.route.length){d.root.position.copyFrom(d.route[0]);d.root.setEnabled(true);}
+}
+
+function stopDroneInventory(options = {}){
+    const drone = appState.drone;
+    drone.active = false;
+    invalidateDroneCapture();
+    drone.paused = options.keepPaused !== undefined
+        ? !!options.keepPaused
+        : (appState.mode === "drone" && drone.started);
+    if(!drone.paused && !isDroneInventoryComplete()){
+        drone.currentShelfId = '-';
+        drone.lastQrCode = '-';
+    }
+    if(appState.mode === "drone"){
+        showStoppedDroneCameraView();
+    }else if(drone.root){
+        drone.root.setEnabled(false);
+        renderDroneCameraIdleView();
+    }
+}
+
+function showStoppedDroneCameraView(capture = false){
+    const drone = appState.drone;
+    if(drone.root){
+        if(drone.route.length > 0 && !drone.root.isEnabled()){
+            drone.root.position.copyFrom(drone.route[0]);
+            drone.routeIndex = 0;
+            if(drone.route[0]?.lookDirection){
+                drone.root.rotation.y = Math.atan2(drone.route[0].lookDirection.x, drone.route[0].lookDirection.z);
+            }
+        }
+        drone.root.setEnabled(true);
+    }
+    if(capture) renderDroneCameraView(true);
+}
+
+function isDroneInventoryComplete(){return appState.drone.finished;}
+
+function updateInventoryDrone(scene){
+ const d=appState.drone;if(!d.active||!d.root||!d.route.length)return;
+ const dt=Math.min(.1,scene.getEngine().getDeltaTime()/1000),p=d.route[d.routeIndex],phase=d.scanPhase;
+ let near=p.add(p.lookDirection.scale(PACK_GRID.far-(d.targetOffset?.nearDistance||PACK_GRID.near)));
+ if(d.targetOffset){const m=appState.shelfMaster.get(p.shelfId);if(m){const across=shelfBasis(m).across;
+  near=near.add(across.scale(Math.max(-.42,Math.min(.42,d.targetOffset.x))));near.y=m.y+Math.max(.12,Math.min(.78,d.targetOffset.y))+.04;}}
+ if(phase!=="scanFar"&&phase!=="scanNear"){
+  const target=phase==="approach"?near:p,diff=target.subtract(d.root.position),dist=diff.length();
+  if(dist<=.045){d.root.position.copyFrom(target);
+   if(phase==="retreat"||p.isTransitionPoint)advancePackRoute();
+   else{d.scanPhase=phase==="approach"?"scanNear":"scanFar";d.nextCaptureAt=0;}
+  }else d.root.position.addInPlace(diff.scale(Math.min(dist,(phase==="approach"?1.65:d.speed)*dt)/dist));
+ }
+ const dir=getDroneCurrentLookDirection();d.root.rotation.y=Math.atan2(dir.x,dir.z);
+ d.rotors.forEach((r,i)=>r.rotation.y+=(i%2===0?1:-1)*dt*24);
+ const now=performance.now();if(now>=d.nextPanelAt){d.nextPanelAt=now+180;scanInventoryItems();}
+ if(d.active&&now>=d.nextCaptureAt)renderDroneCameraView();
+}
+
+function advancePackRoute(){
+ const d=appState.drone;
+ if(d.routeIndex+1>=d.route.length){d.finished=true;d.started=false;stopDroneInventory({keepPaused:false});updateDronePanel();return;}
+ d.routeIndex++;d.scanPhase="travel";d.nextCaptureAt=0;d.searchQueue=[];d.targetOffset=null;d.candidateTracks=[];d.shelfRetries=0;
+}
+
+function buildImageSearchQueue(candidates){
+ const pending=candidates.filter(c=>!candidateResolved(c)),coverage=[];
+ for(const c of candidates){
+  if(c.kind==="qr")continue;
+  const w=c.right-c.left,h=c.high-c.low,nx=w>.43?2:1,ny=h>.37?2:1;
+  if(nx*ny===1)continue;
+  for(let iy=0;iy<ny;iy++)for(let ix=0;ix<nx;ix++){
+   const left=c.left+ix*w/nx,right=c.left+(ix+1)*w/nx,low=c.low+iy*h/ny,high=c.low+(iy+1)*h/ny;
+   const sub={...c,left,right,low,high,x:(left+right)/2,y:(low+high)/2,coverage:true,second:true};
+   if(!candidateResolved(sub))coverage.push(sub);
+  }
+ }
+ return [...pending.filter(c=>c.kind==="qr").sort((a,b)=>a.pixelSize-b.pixelSize),...pending.filter(c=>c.kind!=="qr"),...coverage];
+}
+
+function finishPackScan(frame){
+ const d=appState.drone;
+ if(!frame?.scan||!d.active||d.scanPhase!==frame.phase||d.route[d.routeIndex]?.shelfId!==frame.marker.id)return;
+ if(frame.phase==="scanFar"){
+  d.candidateTracks=(frame.candidates||[]).slice();
+  d.searchQueue=buildImageSearchQueue(d.candidateTracks);
+ }else if(frame.phase==="scanNear"){
+  // Recheck from another nearby perspective if the original image candidate remains unresolved.
+  const old=d.targetOffset;
+  for(const q of (frame.candidates||[]).filter(c=>c.kind==="qr"&&!candidateResolved(c))){
+   if(!d.candidateTracks.some(c=>c.kind==="qr"&&Math.hypot(c.x-q.x,c.y-q.y)<.065)){d.candidateTracks.push(q);d.searchQueue.unshift(q);}
+  }
+  if(old&&!candidateResolved(old)&&!old.second&&d.shelfRetries<SCAN_LIMIT){
+   d.searchQueue.push({...old,x:Math.max(-.41,Math.min(.41,old.x+(old.x>0?-.10:.10))),y:Math.max(.12,Math.min(.78,old.y+.045)),nearDistance:PACK_GRID.close,second:true});
+  }
+ } 
+ d.searchQueue=d.searchQueue.filter(c=>!candidateResolved(c));
+ if(d.searchQueue.length&&d.shelfRetries<SCAN_LIMIT){
+  d.targetOffset=d.searchQueue.shift();d.scanPhase="approach";d.shelfRetries++;d.nextCaptureAt=0;updateDronePanel();return;
+ }
+ const remaining=d.candidateTracks.filter(c=>!candidateResolved(c)).length;
+ d.unresolvedCount+=remaining;d.candidateTracks=[];
+ d.visited.add(frame.marker.id);finalizeShelfReview(frame.marker.id,remaining);
+ if(frame.phase==="scanNear")d.scanPhase="retreat";else advancePackRoute();
+ updateDronePanel();
+}
+
+function getDroneCurrentLookDirection(){
+    const drone = appState.drone;
+    const routeTarget = drone.route[drone.routeIndex];
+    if(routeTarget?.lookDirection){
+        return routeTarget.lookDirection.clone().normalize();
+    }
+    return new BABYLON.Vector3(Math.sin(drone.root.rotation.y), 0, Math.cos(drone.root.rotation.y));
+}
+
+function getDroneCurrentLookTarget(){
+ const d=appState.drone,p=d.route[d.routeIndex],m=p&&!p.isTransitionPoint?appState.shelfMaster.get(p.shelfId):null;
+ if(m){const o=(d.scanPhase==="approach"||d.scanPhase==="scanNear")?d.targetOffset:null;
+  return shelfPoint(m,o?Math.max(-.42,Math.min(.42,o.x)):0,o?Math.max(.12,Math.min(.78,o.y)):PACK_GRID.scanHeight);}
+ const t=d.root.position.add(getDroneCurrentLookDirection().scale(d.scanRadius*1.4));if(p?.scanY!==undefined)t.y=p.scanY;return t;
+}
+
+function updateDroneCameraPose(){
+    const drone = appState.drone;
+    if(!drone.camera || !drone.root){
+        return;
+    }
+    const lookTarget = getDroneCurrentLookTarget();
+    const forward = lookTarget.subtract(drone.root.position).normalize();
+    const cameraPosition = drone.root.position.add(forward.scale(0.55));
+    cameraPosition.y -= 0.04;
+    drone.camera.position.copyFrom(cameraPosition);
+    drone.camera.setTarget(lookTarget);
+}
+
+function getDroneViewCoordinates(item){
+    const drone = appState.drone;
+    const yaw = drone.root.rotation.y;
+    const dx = item.box.x - drone.root.position.x;
+    const dz = item.box.z - drone.root.position.z;
+    const forwardX = Math.sin(yaw);
+    const forwardZ = Math.cos(yaw);
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    return {
+        forward: dx * forwardX + dz * forwardZ,
+        side: dx * rightX + dz * rightZ,
+        vertical: item.box.position.y - drone.root.position.y
+    };
+}
+
+function isItemInDroneView(view){
+    return view.forward > 0.2
+        && view.forward < appState.drone.scanRadius * 1.7
+        && Math.abs(view.side) < 4.8
+        && Math.abs(view.vertical) < 2.7;
+}
+
+function scanInventoryItems(){
+ const d=appState.drone,p=d.route[d.routeIndex];
+ if(p)d.currentShelfId=p.isTransitionPoint?"移動中":p.shelfId;
+ updateDronePanel();
+}
+
+function readBoxIdFromQrPayload(qrPayload){
+    if(!qrPayload){
+        return null;
+    }
+    const marker = "/inventory/boxes/";
+    const markerIndex = qrPayload.indexOf(marker);
+    if(markerIndex < 0){
+        return null;
+    }
+    const encodedBoxId = qrPayload.slice(markerIndex + marker.length).split(/[?#]/)[0];
+    try{
+        return decodeURIComponent(encodedBoxId);
+    }catch(error){
+        return encodedBoxId;
+    }
+}
+
+function updateDronePanel(){
+ const d=appState.drone,total=appState.expectedCases||0,scanned=appState.observations.size;
+ const visited=d.visited.size,routeCount=d.route.filter(p=>!p.isTransitionPoint).length;
+ const matched=d.finished&&appState.shelfReviews.size===routeCount&&[...appState.shelfReviews.values()].every(r=>!r.needsReview);
+ const phaseLabel={travel:"巡回中",scanFar:"全体読取中",approach:"部分探索・移動中",scanNear:"部分再読取中",retreat:"離脱中"};
+ setText("droneStatusText",d.active?phaseLabel[d.scanPhase]:d.finished?(matched?"棚卸完了":"巡回完了（差異あり）"):d.paused?"一時停止中":"待機中");
+ setText("droneScanCount",scanned+" / "+total);
+ setText("droneUnitCount",appState.observedUnits+" / "+appState.expectedUnits);
+ setText("droneVisitedCount",visited+" / "+routeCount);
+ renderShelfReviewPanel();
+ setText("droneRetryCount",String(d.retryCount));setText("droneUnresolvedCount",String(d.unresolvedCount+d.candidateTracks.filter(c=>!candidateResolved(c)).length));
+ setText("droneCurrentShelf",d.currentShelfId||"-");
+ const readout=d.qrDecodeError||(d.lastQrCode!=="-"?d.lastQrCode:"未読取");
+ setText("droneQrReadout",readout);
+ const qr=document.getElementById("droneQrReadout");if(qr.title!==readout)qr.title=readout;
+ const bar=document.getElementById("droneProgressBar");const width=(total?Math.min(100,Math.round(scanned/total*100)):0)+"%";if(bar.style.width!==width)bar.style.width=width;
+ setText("droneToggleButton",appState.mode!=="drone"?"棚卸モードへ":d.active?"巡回停止":d.finished?"再スキャン開始":d.paused?"巡回再開":"巡回開始");
+ document.getElementById("droneToggleButton").classList.toggle("is-active",d.active);
+ document.getElementById("droneResetButton").classList.toggle("is-hidden",!(appState.mode==="drone"&&!d.active&&(d.paused||scanned>0||d.finished)));
+}
+
+function setText(id,value){
+    const node=document.getElementById(id);
+    if(node && node.textContent!==String(value)) node.textContent=value;
+}
+
+function renderDroneCameraView(force=false){
+ const d=appState.drone;
+ if(appState.mode!=="drone"||!d.root||!d.renderTarget)return;
+ if(d.cameraCopyPending||d.captureRequested){if(force)d.previewPending=true;return;}
+ if(!force&&!d.active)return;
+ updateDroneCameraPose();updateDroneRenderFrustum();
+ const route=d.route[d.routeIndex],marker=route&&!route.isTransitionPoint?appState.shelfMaster.get(route.shelfId):null;
+ const scan=!!(d.active&&marker&&(d.scanPhase==="scanFar"||d.scanPhase==="scanNear"));
+ const optics=scan&&!!document.getElementById("droneFocusBlur")?.checked;
+ const focus=getDroneCurrentLookTarget().clone(),base=d.camera.position.clone();
+ d.captureContext={scan,phase:d.scanPhase,marker,view:d.camera.getViewMatrix(true).clone(),proj:d.camera.getProjectionMatrix(true).clone(),
+  width:document.getElementById("droneCameraView").width,height:document.getElementById("droneCameraView").height,
+  optics,focus,base,sampleIndex:0,samples:optics?[[0,0],[.020,0],[-.020,0],[0,.020],[0,-.020]]:[[0,0]],sum:null};
+ setText("droneFocusStatus",optics?"RGB 800×600 / 5視点合成":"RGB 800×600");
+ requestDroneExposure(d);
+ d.nextCaptureAt=performance.now()+(scan?100:200);
+}
+function requestDroneExposure(d){
+ const targets=d.root.getScene().customRenderTargets;
+ if(!targets.includes(d.renderTarget))targets.push(d.renderTarget);
+ d.captureRequested=true;d.renderTarget.resetRefreshCounter();
+}
+function positionOpticalSample(d,frame){
+ const sample=frame.samples[frame.sampleIndex],across=shelfBasis(frame.marker).across;
+ // A five-point sampling of a virtual aperture. Each RGB view converges at the commanded
+ // focus point. No depth buffer, distance sensor, mesh identity or stock data enters the reader.
+ const position=frame.base.add(across.scale(sample[0])).add(new BABYLON.Vector3(0,sample[1],0));
+ d.camera.position.copyFrom(position);d.camera.setTarget(frame.focus);updateDroneRenderFrustum();
+}
+
+function invalidateDroneCapture(){
+    const drone=appState.drone;
+    drone.captureEpoch++;
+    drone.captureRequested=false;
+    drone.previewPending=false;
+    if(drone.root && drone.renderTarget){
+        const targets=drone.root.getScene().customRenderTargets;
+        const index=targets.indexOf(drone.renderTarget);
+        if(index>=0) targets.splice(index,1);
+    }
+}
+
+function readDroneFrame(){
+ const d=appState.drone;
+ if(!d.captureRequested||d.cameraCopyPending||appState.mode!=="drone")return;
+ d.captureRequested=false;d.cameraCopyPending=true;
+ const epoch=d.captureEpoch,frame=d.captureContext,canvas=document.getElementById("droneCameraView");
+ let more=false;
+ appState.perf.captures++;
+ Promise.resolve().then(()=>d.renderTarget.readPixels()).then(pixels=>{
+  if(epoch!==d.captureEpoch||appState.mode!=="drone")return;
+  if(!pixels){drawDroneCameraPixels(canvas,null,frame);return;}
+  if(frame?.optics){
+   const p=pixels.buffer?new Uint8ClampedArray(pixels.buffer,pixels.byteOffset,pixels.byteLength):new Uint8ClampedArray(pixels);
+   if(!frame.sum)frame.sum=new Uint16Array(p.length);
+   for(let i=0;i<p.length;i++)frame.sum[i]+=p[i];
+   frame.sampleIndex++;
+   if(frame.sampleIndex<frame.samples.length){more=true;return;}
+   const mean=new Uint8ClampedArray(p.length);
+   for(let i=0;i<mean.length;i++)mean[i]=Math.round(frame.sum[i]/frame.samples.length);
+   drawDroneCameraPixels(canvas,mean,frame);
+  }else drawDroneCameraPixels(canvas,pixels,frame);
+ }).catch(error=>{
+  if(epoch===d.captureEpoch){d.qrDecodeError="カメラ取得失敗";if(frame?.scan)getReviewEvidence(frame.marker.id).error=true;updateDronePanel();}
+  console.warn("Drone camera read failed",error);
+ }).finally(()=>{
+  d.cameraCopyPending=false;
+  if(epoch===d.captureEpoch&&appState.mode==="drone"){
+   if(more&&d.active){positionOpticalSample(d,frame);requestDroneExposure(d);return;}
+   if(frame?.optics){d.camera.position.copyFrom(frame.base);d.camera.setTarget(frame.focus);}
+   finishPackScan(frame);
+  }
+  if(d.previewPending&&appState.mode==="drone"){d.previewPending=false;renderDroneCameraView(true);}
+ });
+}
+
+function drawDroneCameraPixels(canvas, pixels, frame){
+    if(!pixels){
+        appState.drone.qrDecodeError='カメラ画像未取得';if(frame?.scan)getReviewEvidence(frame.marker.id).error=true;
+        updateDronePanel();
+        return;
+    }
+    const drone=appState.drone;
+    const context=drone.context || (drone.context=canvas.getContext("2d"));
+    const width=canvas.width;
+    const height=canvas.height;
+    const source = pixels.buffer
+        ? new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength)
+        : new Uint8ClampedArray(pixels);
+    const imageData = drone.imageData || (drone.imageData=context.createImageData(width,height));
+    const rowBytes = width * 4;
+    for(let y=0; y<height; y++){
+        const sourceStart = (height - 1 - y) * rowBytes;
+        const targetStart = y * rowBytes;
+        imageData.data.set(source.subarray(sourceStart, sourceStart + rowBytes), targetStart);
+    }
+    context.putImageData(imageData, 0, 0);
+    const locations = frame?.scan && drone.active ? decodePackFrame(imageData,frame) : [];
+    const centerX = width / 2;
+    const centerY = height / 2;
+    context.strokeStyle = "#65c8ff";
+    context.lineWidth = 2;
+    context.strokeRect(8, 8, width - 16, height - 16);
+    context.strokeStyle = "#ffffff";
+    context.beginPath();
+    context.moveTo(centerX - 12, centerY);
+    context.lineTo(centerX + 12, centerY);
+    context.moveTo(centerX, centerY - 12);
+    context.lineTo(centerX, centerY + 12);
+    context.stroke();
+    context.fillStyle = "#c7d6cb";
+    context.font = "12px sans-serif";
+    context.fillText("DRONE CAMERA", 12, 18);
+    if(frame?.scan){context.save();context.lineWidth=2;for(const c of frame.candidates||[]){if(!c.resolved){context.strokeStyle=c.kind==="qr"?"#6ce4ff":"#ffc34f";context.strokeRect(c.rect.x,c.rect.y,c.rect.w,c.rect.h);}}context.restore();}
+    locations.forEach(location=>drawQrDecodeMarker(context, location));
+}
+
+function decodeQrFromDroneImageData(imageData){
+    const drone = appState.drone;
+    if(!window.jsQR){
+        drone.qrDecodeError = "QR解析未読込";
+        updateDronePanel();
+        return null;
+    }
+    drone.qrDecodeError = "";
+    const started=performance.now();
+    const result = window.jsQR(imageData.data, imageData.width, imageData.height, {
+        inversionAttempts: "dontInvert"
+    });
+    appState.perf.decodeMs=performance.now()-started;
+    appState.perf.decodeTotal+=appState.perf.decodeMs;
+    appState.perf.decodes++;
+    if(!result || !result.data) return null;
+    const readBoxId = readBoxIdFromQrPayload(result.data);
+    if(!readBoxId) return null;
+    // 外部の箱IDと一致する登録データだけ照合。内部IDで読み取りを代用しない。
+    const item = appState.itemByBoxId.get(String(readBoxId));
+    if(!item){
+        drone.lastQrCode = `未登録: ${readBoxId}`;
+        updateDronePanel();
+        return result.location;
+    }
+    if(!item.hasDroneQr) return result.location;
+    if(!drone.scannedItemIds.has(readBoxId)){
+        drone.scannedItemIds.add(readBoxId);
+        item.inventoryScanned = true;
+        if(item.box){
+            item.box.material = getDroneScannedMaterial(item.box.getScene());
+        }
+        updateProductRow(item.id);
+    }
+    drone.lastQrCode = readBoxId;
+    drone.currentShelfId = getItemShelfText(item);
+    updateDronePanel();
+    return result.location;
+}
+
+function drawQrDecodeMarker(context, location){
+    if(!location){
+        return;
+    }
+    const points = [
+        location.topLeftCorner,
+        location.topRightCorner,
+        location.bottomRightCorner,
+        location.bottomLeftCorner
+    ];
+    context.save();
+    context.strokeStyle = "#88ff61";
+    context.lineWidth = 3;
+    context.beginPath();
+    points.forEach((point, index) => {
+        if(index === 0){
+            context.moveTo(point.x, point.y);
+        }else{
+            context.lineTo(point.x, point.y);
+        }
+    });
+    context.closePath();
+    context.stroke();
+    context.restore();
+}
+
+function renderDroneCameraIdleView(){
+    const canvas = document.getElementById("droneCameraView");
+    if(!canvas){
+        return;
+    }
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#18201b";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#8fa08f";
+    context.font = "13px sans-serif";
+    context.fillText("DRONE CAMERA STANDBY", 16, 28);
+}
+
+function drawQrReadOverlay(context, x, y, item){
+    context.fillStyle = "#ffffff";
+    context.fillRect(x, y, 54, 54);
+    context.fillStyle = "#101010";
+    const seed = String(item.id) + String(item.shelfId);
+    for(let row=0; row<7; row++){
+        for(let col=0; col<7; col++){
+            const value = seed.charCodeAt((col + row * 2) % seed.length) + col * 7 + row * 13;
+            if(value % 2 === 0 || col < 2 && row < 2 || col > 4 && row < 2 || col < 2 && row > 4){
+                context.fillRect(x + 5 + col * 6, y + 5 + row * 6, 5, 5);
+            }
+        }
+    }
+    context.fillStyle = "#9ff08b";
+    context.font = "11px sans-serif";
+    context.fillText("QR READ", x - 2, y + 68);
+}
+
+function updateProductRow(itemId){
+    const item=appState.itemById.get(String(itemId));
+    if(!item) return;
+    for(const row of [appState.productRows.get(String(itemId)),appState.compactRows.get(String(itemId))]){
+        if(!row) continue;
+        row.classList.toggle("is-scanned",!!item.inventoryScanned);
+        const cell=row.querySelector("[data-field='shelf']");
+        if(cell && cell.textContent!==getItemShelfText(item)) cell.textContent=getItemShelfText(item);
+        const detected=row.querySelector("[data-field='detected']");
+        if(detected){const value=(appState.mode==="drone"?detectedForItem(item).count+" / ":"")+item.cartonCount;if(detected.textContent!==value)detected.textContent=value;}
+        const nameCell=row.querySelector("[data-field='name']");
+        if(nameCell && nameCell.textContent!==item.name) {nameCell.textContent=item.name;nameCell.title=item.name;}
+    }
+}
+
+function scrollProductRowIntoView(row){
+    const list = document.getElementById(appState.productListCollapsed ? 'productListCompact' : 'productList');
+    if(!list || !row){
+        return;
+    }
+    const rowRect = row.getBoundingClientRect();
+    const listRect = list.getBoundingClientRect();
+    const header = list.querySelector('thead');
+    const headerHeight = header ? header.getBoundingClientRect().height : 0;
+    const visibleTop = listRect.top + headerHeight + 6;
+    const visibleBottom = listRect.bottom - 6;
+    if(rowRect.top < visibleTop){
+        list.scrollBy({ top: rowRect.top - visibleTop, behavior: "smooth" });
+    }else if(rowRect.bottom > visibleBottom){
+        list.scrollBy({ top: rowRect.bottom - visibleBottom, behavior: "smooth" });
+    }
+}
+
+function createItemSelectionMarkers(scene){
+    const markerMat = new BABYLON.StandardMaterial("selectedItemMarkerMat", scene);
+    markerMat.diffuseColor = new BABYLON.Color3(0.58, 0.16, 0.95);
+    markerMat.emissiveColor = new BABYLON.Color3(0.24, 0.04, 0.42);
+    markerMat.specularColor = new BABYLON.Color3(0.2, 0.1, 0.28);
+    const marker = BABYLON.MeshBuilder.CreateCylinder("selectedItemMarker", {
+        height: 1.75,
+        diameterTop: 1.7,
+        diameterBottom: 0,
+        tessellation: 4
+    }, scene);
+    marker.rotation.y = Math.PI / 4;
+    marker.material = markerMat;
+    marker.isPickable = false;
+    marker.setEnabled(false);
+    appState.itemLocationMarker = marker;
+
+    const guideMat = new BABYLON.StandardMaterial("selectedItemHeightGuideMat", scene);
+    guideMat.diffuseColor = new BABYLON.Color3(0.72, 0.32, 1);
+    guideMat.emissiveColor = new BABYLON.Color3(0.18, 0.02, 0.3);
+    guideMat.alpha = 0.55;
+    const heightGuide = BABYLON.MeshBuilder.CreateCylinder("selectedItemHeightGuide", {
+        height: 1,
+        diameter: 0.08,
+        tessellation: 16
+    }, scene);
+    heightGuide.material = guideMat;
+    heightGuide.isPickable = false;
+    heightGuide.setEnabled(false);
+    appState.itemHeightGuide = heightGuide;
+
+    const levelMat = new BABYLON.StandardMaterial("selectedItemLevelMarkerMat", scene);
+    levelMat.diffuseColor = new BABYLON.Color3(0.86, 0.48, 1);
+    levelMat.emissiveColor = new BABYLON.Color3(0.28, 0.04, 0.42);
+    levelMat.alpha = 0.62;
+    const levelMarker = BABYLON.MeshBuilder.CreateCylinder("selectedItemLevelMarker", {
+        height: 0.04,
+        diameter: 1.45,
+        tessellation: 32
+    }, scene);
+    levelMarker.material = levelMat;
+    levelMarker.isPickable = false;
+    levelMarker.setEnabled(false);
+    appState.itemLevelMarker = levelMarker;
+}
+
+function updateItemLocationMarker(){
+    const marker = appState.itemLocationMarker;
+    const heightGuide = appState.itemHeightGuide;
+    const levelMarker = appState.itemLevelMarker;
+    const item = appState.itemById.get(String(appState.activeItemId));
+    if(!marker || !item?.box){
+        if(marker){
+            marker.setEnabled(false);
+        }
+        if(heightGuide){
+            heightGuide.setEnabled(false);
+        }
+        if(levelMarker){
+            levelMarker.setEnabled(false);
+        }
+        return;
+    }
+    const markerX = item.box.metadata?.isPlaced ? item.box.x : item.box.position.x;
+    const markerZ = item.box.metadata?.isPlaced ? item.box.z : item.box.position.z;
+    const itemHeight = getBoxVisualHeight(item);
+    const itemBottomY = item.box.position.y - itemHeight / 2;
+    const markerY = WAREHOUSE.rack.height + 1.1;
+    marker.position.set(markerX, markerY, markerZ);
+    marker.setEnabled(true);
+    if(heightGuide){
+        const guideHeight = Math.max(0.05, markerY - itemBottomY);
+        heightGuide.position.set(markerX, itemBottomY + guideHeight / 2, markerZ);
+        heightGuide.scaling.y = guideHeight;
+        heightGuide.setEnabled(true);
+    }
+    if(levelMarker){
+        levelMarker.position.set(markerX, itemBottomY + 0.035, markerZ);
+        levelMarker.setEnabled(true);
+    }
+}
+
+function clearActiveItem(){
+    if(appState.activeItemId !== null){
+        const prevItem = appState.itemById.get(String(appState.activeItemId));
+        const prevRow = appState.productRows.get(String(appState.activeItemId));
+        appState.compactRows.get(String(appState.activeItemId))?.classList.remove('is-active');
+        if(prevItem?.box){
+            prevItem.box.renderOutline = false;
+        }
+        if(prevRow){
+            prevRow.classList.remove("is-active");
+        }
+    }
+    if(appState.itemLocationMarker){
+        appState.itemLocationMarker.setEnabled(false);
+    }
+    if(appState.itemHeightGuide){
+        appState.itemHeightGuide.setEnabled(false);
+    }
+    if(appState.itemLevelMarker){
+        appState.itemLevelMarker.setEnabled(false);
+    }
+    setMarkersVisible(false);
+    appState.activeItemId = null;
+    updateHoverDetails(null);
+    // 選択操作では一覧を再生成しない。
+}
+
+function setActiveItem(itemId, shouldScroll){
+    const key = String(itemId);
+    if(appState.activeItemId === key){
+        if(shouldScroll){
+            const activeRow = (appState.productListCollapsed ? appState.compactRows : appState.productRows).get(key);
+            scrollProductRowIntoView(activeRow);
+        }
+        return;
+    }
+    clearActiveItem();
+    const item = appState.itemById.get(key);
+    const row = appState.productRows.get(key);
+    if(!item){
+        return;
+    }
+    appState.activeItemId = key;
+    const compactRow=appState.compactRows.get(key);
+    compactRow?.classList.add('is-active');
+    if(item.box){
+        item.box.renderOutline = true;
+        updateHoverDetailsFromMesh(item.box);
+        updateItemLocationMarker();
+    }
+    if(row){
+        row.classList.add("is-active");
+        if(shouldScroll){
+            scrollProductRowIntoView(appState.productListCollapsed ? compactRow : row);
+        }
+    }
+    if(appState.mode === "edit" && appState.tapMoveEnabled){
+        setMarkersVisible(true,item.box);
+    }
+    // 選択操作では一覧を再生成しない。
+}
+
+function renderProductList(){
+    const list = document.getElementById("productList");
+    const meta = document.getElementById("productPanelMeta");
+    if(!list){
+        return;
+    }
+    appState.productRows.clear();
+    const sortedItems = [...niData].sort(compareProductItems);
+    const visibleItems = sortedItems.filter(matchesProductSearch);
+    if(meta){
+        meta.textContent = `${visibleItems.length}件 / 全${sortedItems.length}件 / ${getSortLabel()}`;
+    }
+    renderCompactProductList(visibleItems);
+
+    const table = document.createElement("table");
+    table.className = "productTable";
+    table.innerHTML = `
+        <thead>
+            <tr>
+                <th class="col-shelf" data-sort-key="shelfId">棚ID</th>
+                <th class="col-box" data-sort-key="cartonCount">箱数</th>
+                <th class="col-id" data-sort-key="productId">商品ID</th>
+                <th data-sort-key="name">商品名</th>
+                <th class="col-quantity" data-sort-key="出荷数">出荷数</th>
+                <th class="col-stock" data-sort-key="在庫数">在庫数</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    `;
+    table.querySelectorAll("th[data-sort-key]").forEach(header => {
+        const key = header.dataset.sortKey;
+        header.textContent = `${header.textContent}${getSortMark(key)}`;
+        header.addEventListener("click", () => {
+            setProductSort(key);
+            renderProductList();
+        });
+    });
+    const tbody = table.querySelector("tbody");
+    visibleItems.forEach(item => {
+        const row = document.createElement("tr");
+        row.dataset.itemId = item.id;
+        row.innerHTML = `
+            <td class="col-shelf" data-field="shelf">${getItemShelfText(item)}</td>
+            <td class="col-box" data-field="detected">${appState.mode==="drone"?detectedForItem(item).count+" / ":""}${item.cartonCount}</td>
+            <td class="col-id">${item.productId || item.id}</td>
+            <td data-field="name" title="${item.name}">${item.name}</td>
+            <td class="col-quantity">${item.出荷数}</td>
+            <td class="col-stock">${item.在庫数}</td>
+        `;
+        row.addEventListener("click", () => setActiveItem(item.id, false));
+        appState.productRows.set(String(item.id), row);
+        row.classList.toggle("is-scanned", !!item.inventoryScanned);
+        tbody.appendChild(row);
+    });
+    list.replaceChildren(table);
+    if(appState.activeItemId !== null){
+        const row = appState.productRows.get(String(appState.activeItemId));
+        if(row){
+            row.classList.add("is-active");
+        }
+    }
+}
+
+function renderCompactProductList(items){
+    const compact = document.getElementById("productListCompact");
+    if(!compact){
+        return;
+    }
+    const table = document.createElement("table");
+    appState.compactRows.clear();
+    table.className = "compactProductTable";
+    table.innerHTML = `
+        <thead>
+            <tr>
+                <th>棚ID</th>
+                <th>商品ID</th><th>検出 / 箱数</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    `;
+    const tbody = table.querySelector("tbody");
+    items.forEach(item => {
+        const row = document.createElement("tr");
+        row.dataset.itemId = item.id;
+        row.innerHTML = `
+            <td data-field="shelf">${getItemShelfText(item)}</td>
+            <td>${item.productId || item.id}</td><td data-field="detected">${detectedForItem(item).count} / ${item.cartonCount}</td>
+        `;
+        appState.compactRows.set(String(item.id),row);
+        row.classList.toggle("is-active", String(appState.activeItemId) === String(item.id));
+        row.classList.toggle("is-scanned", !!item.inventoryScanned);
+        row.addEventListener("click", () => setActiveItem(item.id, false));
+        tbody.appendChild(row);
+    });
+    compact.replaceChildren(table);
+}
+
+function matchesProductSearch(item){
+    const query = appState.productSearch.trim().toLowerCase();
+    if(!query){
+        return true;
+    }
+    return [
+        item.boxId,
+        item.lotNumber,
+        item.productId,
+        item.name,
+        getItemShelfText(item)
+    ].some(value => String(value).toLowerCase().includes(query));
+}
+
+function getSortValue(item, key){
+    if(key === "shelfId"){
+        return getItemShelfText(item);
+    }
+    return item[key];
+}
+
+function compareProductItems(a, b){
+    const { key, direction } = appState.productSort;
+    const directionFactor = direction === "asc" ? 1 : -1;
+    const aValue = getSortValue(a, key);
+    const bValue = getSortValue(b, key);
+    if(typeof aValue === "number" && typeof bValue === "number"){
+        return (aValue - bValue) * directionFactor;
+    }
+    return String(aValue).localeCompare(String(bValue), "ja") * directionFactor;
+}
+
+function setProductSort(key){
+    if(appState.productSort.key === key){
+        appState.productSort.direction = appState.productSort.direction === "asc" ? "desc" : "asc";
+        return;
+    }
+    appState.productSort = {
+        key,
+        direction: key === "出荷数" || key === "在庫数" ? "desc" : "asc"
+    };
+}
+
+function getSortLabel(){
+    const labels = {
+        shelfId: "棚ID",
+        boxId: "箱ID",
+        cartonCount: "箱数",
+        productId: "商品ID",
+        name: "商品名",
+        出荷数: "出荷数",
+        在庫数: "在庫数"
+    };
+    return `${labels[appState.productSort.key] || appState.productSort.key}${appState.productSort.direction === "asc" ? "昇順" : "降順"}`;
+}
+
+function getSortMark(key){
+    if(appState.productSort.key !== key){
+        return "";
+    }
+    return appState.productSort.direction === "asc" ? " ▲" : " ▼";
+}
+
+function createItemMaterialCache(scene){
+    return {
+        scene,
+        maxQuantity: 200,
+        bucketCount: 16,
+        materials: new Map()
+    };
+}
+
+function getSharedItemMaterial(cache, quantity){
+    const safeQuantity = Number.isFinite(quantity) ? quantity : 0;
+    const bucket = Math.max(0, Math.min(cache.bucketCount - 1, Math.floor((safeQuantity / cache.maxQuantity) * cache.bucketCount)));
+    if(!cache.materials.has(bucket)){
+        const material = new BABYLON.StandardMaterial("itemMaterial_" + bucket, cache.scene);
+        const color = createNiColor((bucket + 0.5) * cache.maxQuantity / cache.bucketCount, cache.maxQuantity);
+        material.diffuseColor = color;
+        material.emissiveColor = color;
+        material.alpha = 0.7;
+        material.freeze();
+        cache.materials.set(bucket, material);
+    }
+    return cache.materials.get(bucket);
+}
+
+function setMarkersVisible(isVisible, movingBox = null, force = false){
+    if(appState.markerVisible===isVisible && appState.markerMovingBox===movingBox && !force) return;
+    appState.markerVisible=isVisible;
+    appState.markerMovingBox=movingBox;
+    for(const marker of appState.markerMeshes){
+        marker.setEnabled(isVisible && !isSlotOccupiedByOtherBox(marker.x,marker.y,marker.z,movingBox));
+    }
+}
+
+function createAsphaltTexture(scene){
+    const size = 512;
+    const texture = new BABYLON.DynamicTexture("asphaltNoiseTexture", {width: size, height: size}, scene, false);
+    const context = texture.getContext();
+    const imageData = context.createImageData(size, size);
+    const gridSize = 17;
+    const coarseNoise = Array.from({ length: gridSize }, () =>
+        Array.from({ length: gridSize }, () => Math.random() * 28 - 14)
+    );
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothStep = (t) => t * t * (3 - 2 * t);
+    for (let y=0; y<size; y++){
+        for (let x=0; x<size; x++){
+            const offset = (y * size + x) * 4;
+            const gx = (x / size) * (gridSize - 1);
+            const gy = (y / size) * (gridSize - 1);
+            const x0 = Math.floor(gx);
+            const y0 = Math.floor(gy);
+            const x1 = Math.min(gridSize - 1, x0 + 1);
+            const y1 = Math.min(gridSize - 1, y0 + 1);
+            const tx = smoothStep(gx - x0);
+            const ty = smoothStep(gy - y0);
+            const localMottle = lerp(
+                lerp(coarseNoise[y0][x0], coarseNoise[y0][x1], tx),
+                lerp(coarseNoise[y1][x0], coarseNoise[y1][x1], tx),
+                ty
+            );
+            const fineGrain = Math.random() * 20 - 10;
+            const darkStone = Math.random() > 0.975 ? -26 : 0;
+            const lightStone = Math.random() > 0.988 ? 22 : 0;
+            const value = Math.max(96, Math.min(174, 132 + localMottle + fineGrain + darkStone + lightStone));
+            imageData.data[offset] = value;
+            imageData.data[offset + 1] = value + 1;
+            imageData.data[offset + 2] = value;
+            imageData.data[offset + 3] = 255;
+        }
+    }
+    context.putImageData(imageData, 0, 0);
+    texture.update(false);
+    texture.uScale = 1;
+    texture.vScale = 1;
+    texture.wrapU = BABYLON.Texture.CLAMP_ADDRESSMODE;
+    texture.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
+    return texture;
+}
+
+function createWarehouseShell(scene){
+    const width = WAREHOUSE.maxX - WAREHOUSE.minX;
+    const depth = WAREHOUSE.maxZ - WAREHOUSE.minZ;
+    const centerX = (WAREHOUSE.minX + WAREHOUSE.maxX) / 2;
+    const centerZ = (WAREHOUSE.minZ + WAREHOUSE.maxZ) / 2;
+
+    const floorMat = new BABYLON.StandardMaterial("warehouseFloorMat", scene);
+    floorMat.diffuseColor = new BABYLON.Color3(0.68, 0.69, 0.65);
+    floorMat.specularColor = new BABYLON.Color3(0.03, 0.03, 0.025);
+
+    const wallMat = new BABYLON.StandardMaterial("warehouseWallMat", scene);
+    wallMat.diffuseColor = new BABYLON.Color3(0.82, 0.84, 0.82);
+    wallMat.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+
+    const columnMat = new BABYLON.StandardMaterial("warehouseColumnMat", scene);
+    columnMat.diffuseColor = new BABYLON.Color3(0.66, 0.67, 0.64);
+
+    const lineMat = new BABYLON.StandardMaterial("warehouseLineMat", scene);
+    lineMat.diffuseColor = new BABYLON.Color3(1, 0.78, 0.12);
+    lineMat.emissiveColor = new BABYLON.Color3(0.2, 0.12, 0);
+
+    const yardMat = new BABYLON.StandardMaterial("truckYardMat", scene);
+    yardMat.diffuseColor = new BABYLON.Color3(0.82, 0.84, 0.82);
+    yardMat.specularColor = new BABYLON.Color3(0.015, 0.015, 0.015);
+    yardMat.diffuseTexture = createAsphaltTexture(scene);
+
+    const dockSlopeMat = new BABYLON.StandardMaterial("dockSlopeMat", scene);
+    dockSlopeMat.diffuseColor = new BABYLON.Color3(0.46, 0.47, 0.44);
+    dockSlopeMat.specularColor = new BABYLON.Color3(0.025, 0.025, 0.02);
+
+    const yard = BABYLON.MeshBuilder.CreateGround("truckYardGround", {width: width + 20, height: depth + 28}, scene);
+    yard.position.set(centerX, -0.9, centerZ - 5);
+    yard.material = yardMat;
+    yard.isPickable = false;
+    yard.freezeWorldMatrix();
+
+    const foundation = BABYLON.MeshBuilder.CreateBox("warehouseFoundation", {width: width + 1.2, height: 0.92, depth: depth + 1.2}, scene);
+    foundation.position.set(centerX, -0.48, centerZ);
+    foundation.material = dockSlopeMat;
+    foundation.isPickable = false;
+    foundation.freezeWorldMatrix();
+
+    const floor = BABYLON.MeshBuilder.CreateGround("ground", {width, height: depth}, scene);
+    floor.position.set(centerX, 0.01, centerZ);
+    floor.material = floorMat;
+    floor.metadata = { type: "floor" };
+
+    const dockApron = BABYLON.MeshBuilder.CreateBox("dockApron", {width: 16, height: 0.08, depth: 3.5}, scene);
+    dockApron.position.set(10.5, -0.38, -25.55);
+    dockApron.rotation.x = -0.16;
+    dockApron.material = dockSlopeMat;
+    dockApron.isPickable = false;
+    dockApron.freezeWorldMatrix();
+
+    [5.5, 10.5, 15.5].forEach(x => {
+        const parkingLane = BABYLON.MeshBuilder.CreateBox("truckParkingLane", {width: 3.7, height: 0.025, depth: 14}, scene);
+        parkingLane.position.set(x, -0.88, -32);
+        parkingLane.material = lineMat;
+        parkingLane.isPickable = false;
+        parkingLane.freezeWorldMatrix();
+    });
+
+    const wallY = WAREHOUSE.wallHeight / 2;
+    const northWall = BABYLON.MeshBuilder.CreateBox("northWall", {width, height: WAREHOUSE.wallHeight, depth: WAREHOUSE.wallThickness}, scene);
+    northWall.position.set(centerX, wallY, WAREHOUSE.maxZ);
+    const eastWall = BABYLON.MeshBuilder.CreateBox("eastWall", {width: WAREHOUSE.wallThickness, height: WAREHOUSE.wallHeight, depth}, scene);
+    eastWall.position.set(WAREHOUSE.maxX, wallY, centerZ);
+    const westWall = BABYLON.MeshBuilder.CreateBox("westWall", {width: WAREHOUSE.wallThickness, height: WAREHOUSE.wallHeight, depth}, scene);
+    westWall.position.set(WAREHOUSE.minX, wallY, centerZ);
+
+    const wallMeshes = [northWall, eastWall, westWall];
+    const southWallOpenings = [
+        { minX: 3.5, maxX: 7.5, openHeight: 3.6 },
+        { minX: 8.5, maxX: 12.5, openHeight: 3.6 },
+        { minX: 13.5, maxX: 17.5, openHeight: 3.6 },
+        { minX: 38, maxX: 40, openHeight: 2.3 }
+    ];
+    const makeSouthWallPart = (name, minX, maxX, y, height) => {
+        const partWidth = maxX - minX;
+        if(partWidth <= 0 || height <= 0){
+            return;
+        }
+        const wallPart = BABYLON.MeshBuilder.CreateBox(name, {
+            width: partWidth,
+            height,
+            depth: WAREHOUSE.wallThickness
+        }, scene);
+        wallPart.position.set(minX + partWidth / 2, y, WAREHOUSE.minZ);
+        wallMeshes.push(wallPart);
+    };
+    let wallCursor = WAREHOUSE.minX;
+    southWallOpenings.forEach(opening => {
+        makeSouthWallPart("southWall", wallCursor, opening.minX, wallY, WAREHOUSE.wallHeight);
+        makeSouthWallPart(
+            "southWallHeader",
+            opening.minX,
+            opening.maxX,
+            opening.openHeight + (WAREHOUSE.wallHeight - opening.openHeight) / 2,
+            WAREHOUSE.wallHeight - opening.openHeight
+        );
+        wallCursor = opening.maxX;
+    });
+    makeSouthWallPart("southWall", wallCursor, WAREHOUSE.maxX, wallY, WAREHOUSE.wallHeight);
+
+    wallMeshes.forEach(wall => {
+        wall.material = wallMat;
+        wall.isPickable = false;
+        wall.freezeWorldMatrix();
+    });
+
+    WAREHOUSE.columns.forEach(pos => {
+        const columnBase = BABYLON.MeshBuilder.CreateBox("columnBase", {width: 0.8, height: 0.08, depth: 0.8}, scene);
+        columnBase.position.set(pos.x, 0.04, pos.z);
+        columnBase.material = columnMat;
+        columnBase.isPickable = false;
+        columnBase.freezeWorldMatrix();
+
+        const column = BABYLON.MeshBuilder.CreateBox("column", {width: 0.48, height: WAREHOUSE.columnHeight, depth: 0.48}, scene);
+        column.position.set(pos.x, WAREHOUSE.columnHeight / 2, pos.z);
+        column.material = columnMat;
+        column.isPickable = false;
+        column.freezeWorldMatrix();
+    });
+
+    for (let i=0; i<4; i++){
+        const dockLine = BABYLON.MeshBuilder.CreateBox("dockLine", {width: 4, height: 0.03, depth: 0.12}, scene);
+        dockLine.position.set(2.2, 0.03, -18 + i * 4);
+        dockLine.rotation.y = Math.PI / 2;
+        dockLine.material = lineMat;
+        dockLine.isPickable = false;
+        dockLine.freezeWorldMatrix();
+    }
+}
+
+function createWarehouseFixtures(scene){
+    const matCache = {};
+    const mat = (name, color) => {
+        if(!matCache[name]){
+            matCache[name] = new BABYLON.StandardMaterial(name, scene);
+            matCache[name].diffuseColor = color;
+            matCache[name].specularColor = new BABYLON.Color3(0.04, 0.04, 0.04);
+        }
+        return matCache[name];
+    };
+    const makeBox = (name, size, position, material, rotationY = 0) => {
+        const mesh = BABYLON.MeshBuilder.CreateBox(name, size, scene);
+        mesh.position.set(position.x, position.y, position.z);
+        mesh.rotation.y = rotationY;
+        mesh.material = material;
+        mesh.isPickable = false;
+        mesh.freezeWorldMatrix();
+        return mesh;
+    };
+    const makeSupportLeg = (name, x, z, height, material) => {
+        makeBox(name, {width: 0.12, height, depth: 0.12}, {x, y: height / 2, z}, material);
+    };
+    const makeLeggedTable = (name, x, z, width, depth, tableHeight, material, legMaterial) => {
+        makeBox(name, {width, height: 0.12, depth}, {x, y: tableHeight, z}, material);
+        const legHeight = tableHeight - 0.06;
+        const insetX = width / 2 - 0.18;
+        const insetZ = depth / 2 - 0.18;
+        [
+            {x: x - insetX, z: z - insetZ},
+            {x: x + insetX, z: z - insetZ},
+            {x: x - insetX, z: z + insetZ},
+            {x: x + insetX, z: z + insetZ}
+        ].forEach(pos => makeSupportLeg(name + "Leg", pos.x, pos.z, legHeight, legMaterial));
+    };
+
+    const officeFloorMat = mat("officeFloorMat", new BABYLON.Color3(0.74, 0.86, 0.88));
+    const officeWallMat = mat("officeWallMat", new BABYLON.Color3(0.7, 0.74, 0.74));
+    const deskMat = mat("deskMat", new BABYLON.Color3(0.45, 0.42, 0.36));
+    const chairMat = mat("chairMat", new BABYLON.Color3(0.12, 0.16, 0.18));
+    const conveyorMat = mat("conveyorMat", new BABYLON.Color3(0.15, 0.17, 0.19));
+    const rollerMat = mat("rollerMat", new BABYLON.Color3(0.68, 0.7, 0.7));
+    const supportMat = mat("equipmentSupportMat", new BABYLON.Color3(0.2, 0.22, 0.22));
+    const stagingMat = mat("stagingMat", new BABYLON.Color3(1, 0.78, 0.16));
+    const palletMat = mat("palletMat", new BABYLON.Color3(0.46, 0.34, 0.22));
+    const bulkMat = mat("bulkMat", new BABYLON.Color3(0.45, 0.48, 0.52));
+    const dockShadowMat = mat("dockShadowMat", new BABYLON.Color3(0.08, 0.09, 0.09));
+    const doorMat = mat("doorMat", new BABYLON.Color3(0.22, 0.25, 0.27));
+    const glassMat = mat("windowGlassMat", new BABYLON.Color3(0.46, 0.72, 0.9));
+    const supplyFloorMat = mat("supplyFloorMat", new BABYLON.Color3(0.57, 0.61, 0.57));
+    const cartMat = mat("cartMat", new BABYLON.Color3(0.18, 0.2, 0.22));
+    const printerMat = mat("printerMat", new BABYLON.Color3(0.88, 0.9, 0.86));
+    const truckBodyMat = mat("truckBodyMat", new BABYLON.Color3(0.88, 0.9, 0.86));
+    const truckCabMat = mat("truckCabMat", new BABYLON.Color3(0.12, 0.28, 0.45));
+    const truckWindowMat = mat("truckWindowMat", new BABYLON.Color3(0.42, 0.66, 0.78));
+    const tireMat = mat("truckTireMat", new BABYLON.Color3(0.04, 0.04, 0.04));
+    const dockPlateMat = mat("dockPlateMat", new BABYLON.Color3(0.62, 0.63, 0.58));
+    glassMat.alpha = 0.48;
+    glassMat.emissiveColor = new BABYLON.Color3(0.08, 0.14, 0.18);
+    truckWindowMat.alpha = 0.55;
+
+    [5.5, 10.5, 15.5].forEach(x => {
+        makeBox("truckDockOpening", {width: 3.5, height: 3.35, depth: 0.05}, {x, y: 1.7, z: -23.78}, dockShadowMat);
+        makeBox("truckDockThreshold", {width: 3.8, height: 0.04, depth: 0.65}, {x, y: 0.04, z: -23.72}, stagingMat);
+    });
+
+    createLoadingTruck(scene, makeBox, {
+        truckBodyMat,
+        truckCabMat,
+        truckWindowMat,
+        tireMat,
+        dockPlateMat,
+        palletMat,
+        bulkMat,
+        stagingMat
+    });
+
+    // Interior steel frame and practical work equipment. All static opaque parts are batched below.
+    const steel=mat("buildingSteelMat",new BABYLON.Color3(.34,.39,.43));
+    const steelLight=mat("buildingSteelLightMat",new BABYLON.Color3(.52,.56,.60));
+    const lockerMat=mat("utilityLockerMat",new BABYLON.Color3(.43,.52,.55));
+    const lockerDoor=mat("utilityLockerDoorMat",new BABYLON.Color3(.55,.65,.67));
+    const dark=mat("utilityDarkMat",new BABYLON.Color3(.16,.19,.21));
+    const screen=mat("officeMonitorScreenMat",new BABYLON.Color3(.19,.29,.34));
+    const paperMat=mat("officePaperMat",new BABYLON.Color3(.92,.92,.88));
+    const seatMat=mat("officeSeatMat",new BABYLON.Color3(.19,.23,.25));
+    const wheelMat=mat("utilityWheelMat",new BABYLON.Color3(.08,.09,.10));
+    const railMat=mat("maintenanceSafetyRailMat",new BABYLON.Color3(.94,.68,.10));
+    const treadMat=mat("maintenanceTreadMat",new BABYLON.Color3(.38,.43,.46));
+    const cylinder=(name,x,y,z,diameter,height,material,rotZ=0)=>{
+      const m=BABYLON.MeshBuilder.CreateCylinder(name,{diameter,height,tessellation:12},scene);
+      m.position.set(x,y,z);m.rotation.z=rotZ;m.material=material;m.isPickable=false;m.freezeWorldMatrix();return m;
+    };
+    const beam=(name,a,b,thickness,material)=>{
+      const p=new BABYLON.Vector3(...a),q=new BABYLON.Vector3(...b),mid=p.add(q).scale(.5);
+      const m=BABYLON.MeshBuilder.CreateBox(name,{width:thickness,height:thickness,depth:BABYLON.Vector3.Distance(p,q)},scene);
+      m.position.copyFrom(mid);m.lookAt(q);m.material=material;m.isPickable=false;m.freezeWorldMatrix();return m;
+    };
+    const hColumn=(x,z,alongZ)=>{
+      makeBox("wallColumnWeb",{width:alongZ?.16:.40,height:4.8,depth:alongZ?.40:.16},{x,y:2.4,z},steel);
+      for(const d of [-.20,.20])makeBox("wallColumnFlange",{width:alongZ?.36:.07,height:4.8,depth:alongZ?.07:.36},{x:x+(alongZ?0:d),y:2.4,z:z+(alongZ?d:0)},steelLight);
+      makeBox("wallColumnFoot",{width:.48,height:.055,depth:.48},{x,y:.03,z},dark);
+    };
+    for(const x of [.42,42.58]){
+      const zz=[-15,-7,1,9,17,25,33,41.2];
+      for(const z of zz)hColumn(x,z,true);
+      for(let k=0;k<zz.length-1;k++){
+        const a=zz[k],b=zz[k+1];
+        // bracing is placed within wall bays, not crossing loading openings or aisles.
+        if(k===1||k===3||k===5){
+          beam("wallXBrace",[x,.36,a+.24],[x,4.63,b-.24],.115,steel);
+          beam("wallXBrace",[x,4.63,a+.24],[x,.36,b-.24],.115,steel);
+        }
+        beam("wallHorizontalGirt",[x,4.56,a],[x,4.56,b],.15,steelLight);
+      }
+    }
+    for(const x of [1,9,17,25,33,42])hColumn(x,41.58,false);
+    for(const [a,b] of [[1,9],[17,25],[33,42]]){
+      beam("northWallXBrace",[a+.2,.36,41.58],[b-.2,4.64,41.58],.11,steel);
+      beam("northWallXBrace",[a+.2,4.64,41.58],[b-.2,.36,41.58],.11,steel);
+    }
+    beam("northWallGirt",[.45,4.56,41.58],[42.55,4.56,41.58],.16,steelLight);
+    // Reception and office fit within the actual 43 m building width.
+    makeBox("officeFloor",{width:11.8,height:.04,depth:6.7},{x:36.9,y:.04,z:-20.45},officeFloorMat);
+    for(const w of [{x:31,z:-20.45,w:.16,d:6.7},{x:42.8,z:-20.45,w:.16,d:6.7},{x:33.4,z:-17.1,w:4.8,d:.16},{x:40.2,z:-17.1,w:5.2,d:.16},{x:36.25,z:-21.05,w:.13,d:4.65}]){
+      makeBox("officePartition",{width:w.w,height:2.4,depth:w.d},{x:w.x,y:1.2,z:w.z},officeWallMat);
+    }
+    makeBox("officeExteriorDoor",{width:1.45,height:2.05,depth:.08},{x:39,y:1.05,z:-23.76},doorMat);
+    makeBox("officeExteriorWindow",{width:2.1,height:1.05,depth:.06},{x:34,y:1.55,z:-23.74},glassMat);
+    // A chair has a distinct seat, back, frame, arms and feet/casters.
+    const chair=(name,x,z,yaw=0,swivel=true)=>{
+      const part=(n,w,h,d,dx,y,dz,m)=>makeBox(name+n,{width:w,height:h,depth:d},{x:x+dx*Math.cos(yaw)+dz*Math.sin(yaw),y,z:z-dx*Math.sin(yaw)+dz*Math.cos(yaw)},m,yaw);
+      part("Seat",.46,.085,.44,0,.47,0,seatMat);
+      part("Back",.44,.38,.065,0,.78,-.19,seatMat);
+      for(const side of [-1,1]){
+        part("BackSupport",.045,.39,.045,side*.16,.62,-.20,steel);
+        if(swivel){part("ArmPost",.035,.17,.035,side*.24,.59,0,steel);part("Armrest",.06,.04,.28,side*.24,.69,0,seatMat);}
+      }
+      if(swivel){
+        cylinder(name+"GasLift",x,.27,z,.074,.33,dark);
+        for(let k=0;k<5;k++){
+          const a=k*Math.PI*2/5,dx=Math.cos(a)*.235,dz=Math.sin(a)*.235;
+          beam(name+"StarBase",[x,.105,z],[x+dx,.105,z+dz],.045,steel);
+          cylinder(name+"Caster",x+dx,.065,z+dz,.09,.055,wheelMat,Math.PI/2);
+        }
+      }else for(const dx of [-.18,.18])for(const dz of [-.16,.16])part("Leg",.038,.43,.038,dx,.215,dz,steel);
+    };
+    const workstation=(x,z)=>{
+      makeLeggedTable("officeDesk",x,z,1.25,.73,.76,deskMat,steel);
+      makeBox("deskDrawer",{width:.30,height:.46,depth:.50},{x:x+.39,y:.47,z:z+.05},lockerMat);
+      makeBox("desktopMonitorBase",{width:.25,height:.025,depth:.18},{x,y:.84,z:z+.21},dark);
+      makeBox("desktopMonitorStand",{width:.06,height:.16,depth:.055},{x,y:.93,z:z+.21},dark);
+      makeBox("desktopMonitor",{width:.49,height:.31,depth:.045},{x,y:1.08,z:z+.21},dark);
+      makeBox("desktopMonitorDisplay",{width:.45,height:.27,depth:.008},{x,y:1.08,z:z+.183},screen);
+      makeBox("desktopKeyboard",{width:.32,height:.022,depth:.12},{x:x-.08,y:.835,z:z-.10},dark);
+      makeBox("desktopMouse",{width:.048,height:.027,depth:.085},{x:x+.20,y:.84,z:z-.10},dark);
+      makeBox("deskDocument",{width:.22,height:.012,depth:.29},{x:x-.43,y:.84,z:z-.06},paperMat);
+      chair("officeChair",x,z-.70);
+    };
+    for(let row=0;row<2;row++)for(let col=0;col<3;col++)workstation(37.35+col*1.62,-18.2-row*1.85);
+    makeLeggedTable("meetingTable",33.65,-20.2,2.5,1.15,.76,deskMat,steel);
+    for(let i=0;i<6;i++)chair("meetingChair",32.82+(i%3)*.80,-20.2+(i<3?-.88:.88),i<3?0:Math.PI,false);
+    // Utility lockers and a cart bay along the west outer wall, out of rack aisles.
+    for(let i=0;i<6;i++){
+      const z=-9.2+i*.86,x=.86;
+      makeBox("utilityLockerBody",{width:.72,height:1.90,depth:.81},{x,y:.97,z},lockerMat);
+      makeBox("utilityLockerDoor",{width:.035,height:1.80,depth:.74},{x:1.24,y:.99,z},lockerDoor);
+      makeBox("utilityLockerHandle",{width:.06,height:.19,depth:.035},{x:1.28,y:1.02,z:z+.25},dark);
+      makeBox("utilityLockerLabel",{width:.012,height:.09,depth:.23},{x:1.269,y:1.63,z:z-.10},paperMat);
+      for(let k=0;k<3;k++)makeBox("utilityLockerVent",{width:.012,height:.018,depth:.28},{x:1.271,y:1.43+k*.045,z},dark);
+    }
+    makeLeggedTable("toolTable",1.22,-2.8,.80,1.8,.84,steelLight,steel);
+    makeBox("toolCase",{width:.42,height:.22,depth:.36},{x:1.23,y:1.01,z:-3.1},dark);
+    makeBox("toolCaseHandle",{width:.08,height:.07,depth:.18},{x:1.23,y:1.15,z:-3.1},steel);
+    makeBox("utilityPrinter",{width:.48,height:.32,depth:.43},{x:1.23,y:1.05,z:-2.35},printerMat);
+    for(let i=0;i<3;i++){
+      const x=1.05,z=.3+i*1.55;
+      makeBox("handCartBase",{width:.74,height:.07,depth:1.05},{x,y:.24,z},cartMat);
+      for(const dx of [-.29,.29])for(const dz of [-.40,.40]){
+        cylinder("handCartWheel",x+dx,.105,z+dz,.18,.065,wheelMat,Math.PI/2);
+        makeBox("handCartCaster",{width:.06,height:.09,depth:.08},{x:x+dx,y:.18,z:z+dz},steel);
+      }
+      for(const dx of [-.31,.31])makeBox("handCartHandle",{width:.045,height:.80,depth:.045},{x:x+dx,y:.67,z:z-.46},steel);
+      makeBox("handCartGrip",{width:.67,height:.055,depth:.055},{x,y:1.08,z:z-.46},cartMat);
+    }
+    // Maintenance mezzanine against the east wall. Stair has real treads, stringers and guard rails.
+    const stairsX=40.05,startZ=-14.7,rise=.18,run=.28,steps=15,landingY=steps*rise;
+    for(let i=0;i<steps;i++){
+      const z=startZ+(i+.5)*run,y=(i+1)*rise;
+      makeBox("maintenanceStairTread",{width:1.28,height:.055,depth:run+.015},{x:stairsX,y:y-.0275,z},treadMat);
+      makeBox("maintenanceStairNosing",{width:1.30,height:.025,depth:.038},{x:stairsX,y:y+.003,z:z-run/2+.025},railMat);
+    }
+    for(const dx of [-.63,.63]){
+      beam("stairStringer",[stairsX+dx,.04,startZ],[stairsX+dx,landingY-.1,startZ+steps*run],.15,steel);
+      for(let i=0;i<=steps;i+=3)makeBox("stairRailPost",{width:.046,height:1.0,depth:.046},{x:stairsX+dx,y:i*rise+.50,z:startZ+i*run},railMat);
+      beam("stairHandrail",[stairsX+dx,1.01,startZ],[stairsX+dx,landingY+1.01,startZ+steps*run],.055,railMat);
+      beam("stairMidrail",[stairsX+dx,.52,startZ],[stairsX+dx,landingY+.52,startZ+steps*run],.043,railMat);
+    }
+    const lz=startZ+steps*run+1.38;
+    makeBox("mezzanineDeck",{width:3.0,height:.14,depth:2.76},{x:40.6,y:landingY-.07,z:lz},treadMat);
+    for(const x of [39.18,42.02])for(const z of [lz-1.25,lz+1.25])makeBox("mezzaninePost",{width:.15,height:landingY-.14,depth:.15},{x,y:(landingY-.14)/2,z},steel);
+    for(const [a,b] of [[[39.13,landingY,lz-1.34],[39.13,landingY,lz+1.34]],[[39.13,landingY,lz+1.34],[42.08,landingY,lz+1.34]],[[42.08,landingY,lz+1.34],[42.08,landingY,lz-1.34]],[[40.70,landingY,lz-1.34],[42.08,landingY,lz-1.34]]]){
+      for(const pos of [a,b])makeBox("mezzanineRailPost",{width:.055,height:1.02,depth:.055},{x:pos[0],y:pos[1]+.51,z:pos[2]},railMat);
+      beam("mezzanineTopRail",[a[0],a[1]+1.03,a[2]],[b[0],b[1]+1.03,b[2]],.055,railMat);
+      beam("mezzanineMidRail",[a[0],a[1]+.52,a[2]],[b[0],b[1]+.52,b[2]],.043,railMat);
+    }
+    // Floor markings around the maintenance access; not part of product inventory.
+    for(const x of [38.9,42.0])makeBox("maintenanceBoundary",{width:.07,height:.02,depth:7.0},{x,y:.035,z:-11.0},stagingMat);
+
+    makeBox("mainConveyor", {width: 24, height: 0.25, depth: 0.7}, {x: 23, y: 0.55, z: 0}, conveyorMat);
+    makeBox("dockConveyor", {width: 11, height: 0.25, depth: 0.7}, {x: 8, y: 0.55, z: -6}, conveyorMat, Math.PI / 2);
+    makeBox("sortConveyor", {width: 8, height: 0.25, depth: 0.7}, {x: 34, y: 0.55, z: -4}, conveyorMat, Math.PI / 2);
+    for (let i=0; i<7; i++){
+        const x = 12 + i * 3.6;
+        makeSupportLeg("mainConveyorStand", x, -0.32, 0.43, supportMat);
+        makeSupportLeg("mainConveyorStand", x, 0.32, 0.43, supportMat);
+    }
+    for (let i=0; i<4; i++){
+        const z = -10.5 + i * 3;
+        makeSupportLeg("dockConveyorStand", 7.68, z, 0.43, supportMat);
+        makeSupportLeg("dockConveyorStand", 8.32, z, 0.43, supportMat);
+    }
+    for (let i=0; i<3; i++){
+        const z = -7 + i * 3;
+        makeSupportLeg("sortConveyorStand", 33.68, z, 0.43, supportMat);
+        makeSupportLeg("sortConveyorStand", 34.32, z, 0.43, supportMat);
+    }
+    for (let i=0; i<19; i++){
+        makeBox("conveyorRoller", {width: 0.12, height: 0.05, depth: 0.85}, {x: 11 + i * 1.3, y: 0.72, z: 0}, rollerMat);
+    }
+    for (let i=0; i<4; i++){
+        makeLeggedTable("packTable", 18 + i * 4, -3, 2.4, 1, 0.75, deskMat, supportMat);
+        makeBox("packTerminal", {width: 0.45, height: 0.55, depth: 0.35}, {x: 17.2 + i * 4, y: 1.05, z: -3.4}, chairMat);
+    }
+
+    // トラック側の広い大型品・出荷待機エリア
+    for (let i=0; i<5; i++){
+        makeBox("stagingLane", {width: 5.5, height: 0.025, depth: 0.08}, {x: 6 + i * 2.2, y: 0.04, z: -15}, stagingMat, Math.PI / 2);
+    }
+    for (let i=0; i<14; i++){
+        const x = 17 + (i % 7) * 1.8;
+        const z = -21.2 + Math.floor(i / 7) * 2.1;
+        makeBox("bulkPallet", {width: 1.15, height: 0.18, depth: 0.95}, {x, y: 0.25, z}, palletMat);
+        makeBox("bulkItem", {width: 0.95, height: 0.65, depth: 0.8}, {x, y: 0.68, z}, bulkMat);
+    }
+}
+
+function createLoadingTruck(scene, makeBox, materials){
+    const dockX = 10.5;
+    const truckWidth = 3.4;
+    const trailerDepth = 7.2;
+    const bedY = 0.04;
+    const trailerCenterZ = -27.55;
+    const cabCenterZ = -33.05;
+
+    makeBox("loadingTruckTrailer", {width: truckWidth, height: 2.15, depth: trailerDepth}, {x: dockX, y: bedY + 1.08, z: trailerCenterZ}, materials.truckBodyMat);
+    makeBox("loadingTruckRearOpening", {width: truckWidth - 0.28, height: 1.82, depth: 0.06}, {x: dockX, y: bedY + 1.02, z: -24.02}, materials.dockPlateMat);
+    makeBox("loadingTruckCargoFloor", {width: truckWidth - 0.25, height: 0.08, depth: trailerDepth - 0.4}, {x: dockX, y: bedY, z: trailerCenterZ + 0.1}, materials.dockPlateMat);
+    makeBox("dockLevelerPlate", {width: 3.35, height: 0.06, depth: 1.15}, {x: dockX, y: bedY + 0.03, z: -24.18}, materials.dockPlateMat);
+
+    makeBox("loadingTruckCab", {width: 3.25, height: 1.8, depth: 2.25}, {x: dockX, y: -0.02, z: cabCenterZ}, materials.truckCabMat);
+    makeBox("loadingTruckCabRoof", {width: 3.1, height: 0.3, depth: 1.55}, {x: dockX, y: 1.03, z: cabCenterZ + 0.18}, materials.truckCabMat);
+    makeBox("loadingTruckWindshield", {width: 2.25, height: 0.72, depth: 0.06}, {x: dockX, y: 0.68, z: cabCenterZ - 1.15}, materials.truckWindowMat);
+    makeBox("loadingTruckGrille", {width: 1.9, height: 0.55, depth: 0.08}, {x: dockX, y: -0.28, z: cabCenterZ - 1.17}, materials.dockPlateMat);
+
+    [
+        {x: dockX - 1.95, z: -25.5},
+        {x: dockX + 1.95, z: -25.5},
+        {x: dockX - 1.95, z: -30.2},
+        {x: dockX + 1.95, z: -30.2},
+        {x: dockX - 1.9, z: -33.15},
+        {x: dockX + 1.9, z: -33.15}
+    ].forEach(pos => {
+        const wheel = BABYLON.MeshBuilder.CreateCylinder("loadingTruckWheel", {diameter: 0.78, height: 0.36, tessellation: 24}, scene);
+        wheel.position.set(pos.x, -0.45, pos.z);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.material = materials.tireMat;
+        wheel.isPickable = false;
+        wheel.freezeWorldMatrix();
+    });
+
+    [
+        {x: dockX - 0.75, z: -24.45},
+        {x: dockX + 0.35, z: -24.85},
+        {x: dockX - 0.1, z: -25.55}
+    ].forEach((pos, index) => {
+        makeBox("unloadingPallet", {width: 0.95, height: 0.16, depth: 0.75}, {x: pos.x, y: bedY + 0.11, z: pos.z}, materials.palletMat);
+        makeBox("unloadingCarton", {width: 0.72, height: 0.55 + index * 0.06, depth: 0.58}, {x: pos.x, y: bedY + 0.48 + index * 0.03, z: pos.z}, materials.bulkMat);
+    });
+    makeBox("unloadingFloorMark", {width: 3.8, height: 0.025, depth: 0.12}, {x: dockX, y: -0.87, z: -35.7}, materials.stagingMat);
+}
+
+function createWarehouseRacks(scene){
+    const rackMat = new BABYLON.StandardMaterial("rackFrameMat", scene);
+    rackMat.diffuseColor = new BABYLON.Color3(0.34, 0.4, 0.45);
+    rackMat.specularColor = new BABYLON.Color3(0.04, 0.045, 0.05);
+    const shelfMat = new BABYLON.StandardMaterial("rackShelfMat", scene);
+    shelfMat.diffuseColor = new BABYLON.Color3(0.58, 0.63, 0.65);
+    shelfMat.specularColor = new BABYLON.Color3(0.035, 0.04, 0.04);
+
+    const rackData = getTanaData();
+    rackData.forEach((rack, index) => {
+        const root = new BABYLON.TransformNode("rack_" + index, scene);
+        root.position.set(rack.x, rack.y, rack.z);
+        root.rotation.y = rack.rx;
+        root.computeWorldMatrix(true);
+
+        const length = rack.length || WAREHOUSE.rack.bayWidth;
+        const depth = rack.depth || WAREHOUSE.rack.depth;
+        const shelfLevels = WAREHOUSE.rack.shelfLevels;
+        const postSpan = rack.postSpan || WAREHOUSE.rack.rackGroupBays * WAREHOUSE.baySpacing;
+        const xPositions = [];
+        for (let x=-length / 2; x<length / 2; x+=postSpan){
+            xPositions.push(x);
+        }
+        xPositions.push(length / 2);
+        const zPositions = [-depth / 2, depth / 2];
+        const rackParts = [];
+
+        shelfLevels.forEach((levelY) => {
+            const shelf = BABYLON.MeshBuilder.CreateBox("rackShelf", {
+                width: length,
+                height: WAREHOUSE.rack.shelfThickness,
+                depth
+            }, scene);
+            shelf.parent = root;
+            shelf.position.y = levelY;
+            shelf.material = shelfMat;
+            shelf.isPickable = false;
+            rackParts.push(shelf);
+        });
+
+        xPositions.forEach(x => {
+            zPositions.forEach(z => {
+                const post = BABYLON.MeshBuilder.CreateBox("rackPost", {
+                    width: WAREHOUSE.rack.postThickness,
+                    height: WAREHOUSE.rack.height,
+                    depth: WAREHOUSE.rack.postThickness
+                }, scene);
+                post.parent = root;
+                post.position.set(x, WAREHOUSE.rack.height / 2, z);
+                post.material = rackMat;
+                post.isPickable = false;
+                rackParts.push(post);
+            });
+        });
+
+        const mergedRack = BABYLON.Mesh.MergeMeshes(rackParts, true, true, undefined, false, true);
+        if(mergedRack){
+            mergedRack.name = "rackMerged_" + index;
+            mergedRack.isPickable = false;
+            mergedRack.freezeWorldMatrix();
+        }
+        root.dispose();
+    });
+}
+
+function createWarehouseLayout(){
+    return { rows: WAREHOUSE.rackRows, levels: WAREHOUSE.levels };
+}
+
+function getBaySlotPosition(row, segment, bay, baySpacing, slotInset){
+    const slotOffset = bay * baySpacing + slotInset;
+    return {
+        x: row.pickFace ? row.startX : segment.startX + slotOffset,
+        z: row.pickFace ? (segment.startZ ?? row.z) + slotOffset : row.z
+    };
+}
+
+function getRowCodeIndex(code){
+    const rowCodes = [
+        "A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
+        "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T",
+        "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD",
+        "AE", "AF", "AG", "AH"
+    ];
+    return rowCodes.indexOf(code);
+}
+
+function getRowAisleQrSide(row){
+    if(row.code === "WA" || row.code === "WB"){
+        return "negZ";
+    }
+    const rowIndex = getRowCodeIndex(row.code);
+    const isSecondRowInPair = rowIndex >= 0 && rowIndex % 2 === 1;
+    if(row.pickFace){
+        return isSecondRowInPair ? "posX" : "negX";
+    }
+    return isSecondRowInPair ? "negZ" : "posZ";
+}
+
+function isBlockedByColumn(x, z){
+    const clearance = 1.05;
+    return WAREHOUSE.columns.some(column => Math.hypot(column.x - x, column.z - z) < clearance);
+}
+
+function createWarehouseMarkers(){
+    const layout = createWarehouseLayout();
+    const markers = [];
+    for (let rowIndex=0; rowIndex<layout.rows.length; rowIndex++){
+        const row = layout.rows[rowIndex];
+        const segments = row.segments || [{ startX: row.startX, bayCount: row.bayCount }];
+        let rowBayNumber = 1;
+        for (let segmentIndex=0; segmentIndex<segments.length; segmentIndex++){
+            const segment = segments[segmentIndex];
+            const bays = Array.from({ length: segment.bayCount }, (_, index) => index);
+            const baySpacing = row.baySpacing || WAREHOUSE.baySpacing;
+            const slotInset = row.slotInset ?? baySpacing / 2;
+            for (let bayIndex=0; bayIndex<bays.length; bayIndex++){
+                const bay = bays[bayIndex];
+                const slotPosition = getBaySlotPosition(row, segment, bay, baySpacing, slotInset);
+                const x = slotPosition.x;
+                const z = slotPosition.z;
+                if(isBlockedByColumn(x, z)){
+                    rowBayNumber++;
+                    continue;
+                }
+                const levels = row.bulk ? [WAREHOUSE.levels[0]] : layout.levels;
+                for (let levelIndex=0; levelIndex<levels.length; levelIndex++){
+                    const y = levels[levelIndex];
+                    markers.push({
+                        id: `${row.code}${String(rowBayNumber).padStart(2, "0")}${String(levelIndex + 1).padStart(2, "0")}`,
+                        rowCode: row.code,
+                        rowIndex,
+                        segmentIndex,
+                        bayIndex,
+                        rowBayNumber,
+                        levelIndex,
+                        x,
+                        y,
+                        z,
+                        qrSide: getRowAisleQrSide(row)
+                    });
+                }
+                rowBayNumber++;
+            }
+        }
+    }
+    return markers;
+}
+
+function createWarehouseItems(){
+    const productNames = [
+        "USBマウス 黒", "USBマウス 白", "USBキーボード", "USB-Cケーブル 1m",
+        "HDMIケーブル 2m", "SSD 512GB", "HDD 2TB", "PCモニター 24",
+        "CPUクーラー", "PC電源 650W", "Webカメラ", "無線ルーター",
+        "コーヒー豆", "緑茶", "レトルト食品", "非常食A",
+        "ノート A4", "ボールペン 黒", "テープ", "乾電池 AA",
+        "制御基板", "センサー", "小型モーター", "保守部品"
+    ];
+    const markers = mkData.length ? mkData : createWarehouseMarkers();
+    const logisticHotspots = [
+        { x: 23, z: 0 },      // main conveyor
+        { x: 34, z: -4 },     // sort conveyor
+        { x: 10, z: -15 },    // staging lanes
+        { x: 17, z: -21.2 },  // dock pallets
+        { x: 6, z: -23.7 }    // shipping dock
+    ];
+    const availableMarkers = markers.filter((marker, index) => index % 5 !== 0);
+    const markerDistanceToHotspot = (marker) => Math.min(
+        ...logisticHotspots.map(point => Math.hypot(marker.x - point.x, marker.z - point.z))
+    );
+    const maxHotspotDistance = Math.max(...availableMarkers.map(markerDistanceToHotspot));
+    const calculateShippingCount = (marker, index) => {
+        const distance = markerDistanceToHotspot(marker);
+        const distanceRatio = maxHotspotDistance === 0 ? 0 : distance / maxHotspotDistance;
+        const nearScore = 1 - distanceRatio;
+        const dispersion = (Math.sin(marker.x * 0.73 + marker.z * 1.31 + index * 0.17) + 1) / 2;
+        const congestionRelief = ((Math.floor(marker.x / 8) + Math.floor((marker.z + 24) / 8)) % 3) * 14;
+        const distantHighRunner = distanceRatio > 0.62 && index % 31 === 7 ? 115 : 0;
+        const count = 12 + nearScore * 135 + dispersion * 48 + distantHighRunner - congestionRelief;
+        return Math.max(3, Math.min(230, Math.round(count)));
+    };
+    const items = [];
+    for (let i=0; i<markers.length; i++){
+        if(i % 5 === 0 || i % 10 === 3 || i % 10 === 7 || i % 20 === 11){
+            continue;
+        }
+        const marker = markers[i];
+        const isLargeItem = false;
+        const productName = isLargeItem ? ["大型家電", "ケース品", "長尺部材", "重量物パレット"][i % 4] : productNames[i % productNames.length];
+        const productId = `P${String((i % productNames.length) + 1).padStart(3, "0")}`;
+        const boxId = `BOX-${productId}-${String(i + 1).padStart(4, "0")}`;
+        const shippingCount = calculateShippingCount(marker, i);
+        const stockCount = Math.max(shippingCount + 8, Math.round(shippingCount * (1.35 + ((i * 17) % 35) / 100)));
+        items.push({
+            id: `SIM-${String(i+1).padStart(5,'0')}`,
+            boxId,
+            lotNumber: null,
+            productName,
+            packaging: { type: 'unspecified', unitsPerPack: null, dimensions: null },
+            inventoryState: 'stored',
+            productId,
+            shelfId: marker.id,
+            qrSide: marker.qrSide,
+            name: `${productName} ${marker.id}`,
+            boxType: "single",
+            unitQuantity: null,
+            x: marker.x,
+            y: marker.y,
+            z: marker.z,
+            出荷数: shippingCount,
+            在庫数: stockCount,
+            size: isLargeItem ? "large" : "standard"
+        });
+    }
+    return items;
+}
+
+function createWarehouseRackData(){
+    const layout = createWarehouseLayout();
+    const racks = [];
+    for (let rowIndex=0; rowIndex<layout.rows.length; rowIndex++){
+        const row = layout.rows[rowIndex];
+        const segments = row.segments || [{ startX: row.startX, bayCount: row.bayCount }];
+        const baySpacing = row.baySpacing || WAREHOUSE.baySpacing;
+        const rackGroupBays = row.rackGroupBays || WAREHOUSE.rack.rackGroupBays;
+        for (let segmentIndex=0; segmentIndex<segments.length; segmentIndex++){
+            const segment = segments[segmentIndex];
+            let runStart = null;
+            const pushRackRun = (startBay, bayCount) => {
+                if(bayCount <= 0){
+                    return;
+                }
+                const rackLength = bayCount * baySpacing;
+                const rackDepth = WAREHOUSE.rack.depth;
+                const rackX = row.pickFace
+                    ? row.startX
+                    : segment.startX + startBay * baySpacing + rackLength / 2;
+                const rackZ = row.pickFace
+                    ? (segment.startZ ?? row.z) + startBay * baySpacing + rackLength / 2
+                    : row.z;
+                racks.push({
+                    x: rackX,
+                    y: 0,
+                    z: rackZ,
+                    rx: row.rx,
+                    length: rackLength,
+                    depth: rackDepth,
+                    postSpan: rackGroupBays * baySpacing
+                });
+            };
+            for (let bayIndex=0; bayIndex<segment.bayCount; bayIndex++){
+                const slotInset = row.slotInset ?? baySpacing / 2;
+                const slotPosition = getBaySlotPosition(row, segment, bayIndex, baySpacing, slotInset);
+                const isBlocked = isBlockedByColumn(slotPosition.x, slotPosition.z);
+                if(isBlocked){
+                    if(runStart !== null){
+                        pushRackRun(runStart, bayIndex - runStart);
+                        runStart = null;
+                    }
+                    continue;
+                }
+                if(runStart === null){
+                    runStart = bayIndex;
+                }
+            }
+            if(runStart !== null){
+                pushRackRun(runStart, segment.bayCount - runStart);
+            }
+        }
+    }
+    return racks;
+}
+
+
+
+/* V2 domain data and indexes. The demo remains an aggregate inventory view;
+   actual pack instances, lot-level counts and route scheduling are future work. */
+function columnKey(x,z){ return x+':'+z; }
+function initializeWarehouseIndexes(){
+ for(const marker of mkData)appState.shelfMaster.set(marker.id,{...marker,capacity:{width:1.10,height:.90,depth:.90,maxWeight:null}});
+ for(const item of niData){
+  const sku=Number(item.productId.slice(1))-1,ball=BALL_UNITS[sku];
+  if(!appState.productMaster.has(item.productId)){
+   const options=["B","C"].map(type=>{
+    const large=type==="C", width=(large?.29:.19)+(sku%5)*.035,
+       depth=(large?.24:.17)+((sku*7)%5)*.035,
+       height=(large?.22:.16)+((sku*3)%5)*.035;
+    const label=Math.min(width,height,depth, .075+((sku*11)%5)*.020);
+    return {type,name:PACK_DEFS[type].name,unitsPerPack:large?ball*4:ball,width,depth,height,label,
+      weightKg:null,maxStack:Math.floor(.87/(height+.012)),allowQuarterTurn:true,allowLayFlat:false};
+   });
+   appState.productMaster.set(item.productId,{productId:item.productId,name:item.productName,packagingOptions:options});
+  }
+  const serial=Number(item.id.slice(4)),type=serial%3===0?"B":"C";
+  const dims=appState.productMaster.get(item.productId).packagingOptions.find(p=>p.type===type);
+  const count=1+((serial*13+Math.floor(serial/7)*5)%4);
+  item.packaging={type,unitsPerPack:dims.unitsPerPack,dimensions:{...dims}};
+  item.cartonCount=count;item.在庫数=count*dims.unitsPerPack;item.unitQuantity=dims.unitsPerPack;
+  item.boxType=type;item.boxId=null;item.lotNumber=sku%3===0?"L"+String(1+sku%2):null;
+  item.qrPayload=["W",item.productId,type,dims.unitsPerPack,item.lotNumber||"-"].join("|");
+  item.hasDroneQr=hasLiteDroneQr(item);
+ }
+ seedMixedShelves();
+ appState.droneItems=niData.filter(item=>item.hasDroneQr);calculateExpectedInventory();
+}
+
+function syncItemLocation(item){
+    const box=item.box;
+    item.x=box.x; item.y=box.y; item.z=box.z;
+    item.shelfId=box.shelfId;item.qrSide=box.qrSide;
+    item.name=item.productName+' '+item.shelfId;
+}
+function indexPlacedItem(item){
+ if(!item.box?.metadata?.isPlaced)return;
+ const slot=slotKey(item.x,item.y,item.z);if(!appState.occupiedSlots.has(slot))appState.occupiedSlots.set(slot,new Set());
+ appState.occupiedSlots.get(slot).add(item);
+ const key=columnKey(item.x,item.z);if(!appState.columnItems.has(key))appState.columnItems.set(key,new Set());
+ appState.columnItems.get(key).add(item);
+}
+
+function unindexPlacedItem(item){
+ const slot=slotKey(item.x,item.y,item.z),items=appState.occupiedSlots.get(slot);
+ if(items){items.delete(item);if(!items.size)appState.occupiedSlots.delete(slot);}
+ const key=columnKey(item.x,item.z),col=appState.columnItems.get(key);
+ if(col){col.delete(item);if(!col.size)appState.columnItems.delete(key);}
+}
+
+function refreshMarkerSlot(x,z,box){
+    if(!appState.markerVisible) return;
+    for(const y of WAREHOUSE.levels){
+        const marker=appState.markersBySlot.get(slotKey(x,y,z));
+        if(marker) marker.setEnabled(!isSlotOccupiedByOtherBox(x,y,z,box));
+    }
+}
+function refreshDroneEligibility(item){
+    item.hasDroneQr=!!item.box?.metadata?.isPlaced && hasLiteDroneQr(item);
+    appState.droneItems=niData.filter(e=>e.hasDroneQr);
+    calculateExpectedInventory();
+    clearObservations();
+}
+
+function ensureDroneQrLabels(scene){
+    for(const item of appState.droneItems){
+        if(!item.qrLabel && item.qrPayload) addItemQrLabel(scene,item.box,item,item.qrItemSize);
+    }
+}
+function rebuildDroneRenderList(){
+    const drone=appState.drone;
+    if(!drone.renderTarget) return;
+    const scene=drone.root.getScene();
+    drone.renderCandidates=scene.meshes.filter(mesh=>
+        mesh.metadata?.type!=='marker' && mesh.name!=='markerTemplate' &&
+        !mesh.name.startsWith('inventoryDrone') && !mesh.name.startsWith('selectedItem'));
+    drone.renderTarget.renderList=drone.renderCandidates;
+}
+function updateDroneRenderFrustum(){
+    const drone=appState.drone;
+    // Standard view-frustum selection, not a QR detection shortcut. All visible
+    // opaque and transparent geometry remains in the camera, including occluders.
+    const viewProjection=drone.camera.getViewMatrix(true).multiply(drone.camera.getProjectionMatrix());
+    const planes=BABYLON.Frustum.GetPlanes(viewProjection);
+    drone.renderTarget.renderList=(drone.renderCandidates || []).filter(mesh=>{
+        if(!mesh.isEnabled() || !mesh.isVisible) return false;
+        mesh.computeWorldMatrix();
+        return mesh.isInFrustum(planes);
+    });
+}
+function syncProductListAfterMove(item){
+    if(appState.productSort.key==='shelfId'||appState.productSort.key==='name'||appState.productSearch) renderProductList();
+    else updateProductRow(item.id);
+}
+function mergeStaticFixtures(scene,meshes){
+    // Merge opaque fixed equipment by material and small spatial cell to preserve culling.
+    const buckets=new Map();
+    for(const mesh of meshes){
+        if(!mesh.material || mesh.material.alpha<1 || mesh.isPickable || mesh.parent) continue;
+        const p=mesh.position;
+        const key=mesh.material.uniqueId+':'+Math.floor(p.x/12)+':'+Math.floor(p.z/12);
+        if(!buckets.has(key)) buckets.set(key,[]);
+        buckets.get(key).push(mesh);
+    }
+    let serial=0;
+    for(const parts of buckets.values()){
+        if(parts.length<2) continue;
+        const merged=BABYLON.Mesh.MergeMeshes(parts,true,true);
+        if(merged){merged.name='fixtureBatch_'+serial++;merged.isPickable=false;merged.freezeWorldMatrix();}
+    }
+}
+function updatePerformanceMonitor(){
+    const perf=appState.perf,now=performance.now();
+    perf.frames++;
+    if(!document.getElementById('perfPanel').open){
+        perf.lastSample=now;perf.frames=0;perf.captures=0;perf.decodes=0;perf.decodeTotal=0;perf.drawTotal=0;perf.drawPeak=0;
+        return;
+    }
+    const calls=instrumentation.drawCallsCounter.current;
+    perf.drawTotal+=calls;perf.drawPeak=Math.max(perf.drawPeak,calls);
+    if(!perf.lastSample){perf.lastSample=now;return;}
+    if(now-perf.lastSample<1000) return;
+    const dt=(now-perf.lastSample)/1000;
+    const fps=perf.frames/dt;
+    setText('perfValues',[
+        'FPS '+fps.toFixed(1)+' | '+(1000/Math.max(fps,.1)).toFixed(1)+' ms/frame',
+        'Draw calls avg '+(perf.drawTotal/Math.max(1,perf.frames)).toFixed(0)+' / peak '+perf.drawPeak,
+        'Active meshes '+scene.getActiveMeshes().length+' | Camera objects '+(appState.drone.active?appState.drone.renderTarget.renderList.length:0),
+        'Mesh count '+scene.meshes.length+' | QR target '+appState.expectedCases,
+        'Drone camera '+(perf.captures/dt).toFixed(1)+' fps | QR '+(perf.decodes/dt).toFixed(1)+'/s',
+        'QR decode avg '+(perf.decodes?(perf.decodeTotal/perf.decodes).toFixed(1):'–')+' ms'
+    ].join('\n'));
+    perf.lastSample=now;perf.frames=0;perf.captures=0;perf.decodes=0;perf.decodeTotal=0;perf.drawTotal=0;perf.drawPeak=0;
+}
+
+
+/* V3: the inventory ledger is truth for rendering/evaluation only.
+   Scan observations are constructed from the decoded payload and a camera ray. */
+function calculateExpectedInventory(){
+    appState.expectedCases=appState.droneItems.reduce((n,i)=>n+i.cartonCount,0);
+    appState.expectedUnits=appState.droneItems.reduce((n,i)=>n+i.在庫数,0);
+}
+/* V4.1 review: the ledger is used only once a shelf has completed its image scan. */
+function getReviewEvidence(shelfId){
+ if(!appState.reviewEvidence.has(shelfId))appState.reviewEvidence.set(shelfId,{error:false,conflict:false});
+ return appState.reviewEvidence.get(shelfId);
+}
+function compareShelfReadings(expected,observed,evidence,unresolved){
+ const lines=new Map();
+ for(const e of expected){const p=lines.get(e.qrPayload)||{payload:e.qrPayload,productId:e.productId,kind:e.packaging.type,lot:e.lotNumber,units:e.packaging.unitsPerPack,expected:0,observed:0};p.expected+=e.cartonCount;lines.set(e.qrPayload,p);}
+ for(const o of observed){const p=lines.get(o.payload)||{payload:o.payload,productId:o.productId,kind:o.type,lot:o.lot,units:o.units,expected:0,observed:0};p.observed++;lines.set(o.payload,p);}
+ const details=[...lines.values()].sort((a,b)=>a.productId.localeCompare(b.productId)||a.payload.localeCompare(b.payload));
+ const reasons=[];
+ for(const p of details){if(p.expected===p.observed)continue;
+  const cause=!p.expected?"台帳にない商品":p.observed<p.expected?"未確認／不足":"過剰読取";
+  reasons.push(p.productId+" "+(PACK_DEFS[p.kind]?.name||p.kind)+" "+p.units+"個入"+(p.lot?" / "+p.lot:"")+"：検出 "+p.observed+" / 台帳 "+p.expected+"箱（"+cause+"）");
+ }
+ if(unresolved)reasons.push("QR未読取の画像候補 "+unresolved+"件（箱数とは異なる）");
+ if(evidence.error)reasons.push("撮影・読取処理の失敗あり");
+ if(evidence.conflict)reasons.push("近接位置に異なるQRあり");
+ return {expectedCount:details.reduce((n,p)=>n+p.expected,0),observedCount:details.reduce((n,p)=>n+p.observed,0),
+  expectedUnits:details.reduce((n,p)=>n+p.expected*p.units,0),observedUnits:details.reduce((n,p)=>n+p.observed*p.units,0),
+  needsReview:reasons.length>0,reasons,details,unresolved};
+}
+function finalizeShelfReview(shelfId,unresolved){
+ const m=appState.shelfMaster.get(shelfId);if(!m)return;
+ const expected=[...(appState.occupiedSlots.get(slotKey(m.x,m.y,m.z))||[])],observed=appState.observedByShelf.get(shelfId)||[];
+ appState.shelfReviews.set(shelfId,{shelfId,...compareShelfReadings(expected,observed,getReviewEvidence(shelfId),unresolved)});
+ appState.reviewRenderDirty=true;updateReviewMarkers();
+}
+function renderShelfReviewPanel(){
+ if(!appState.reviewRenderDirty)return;
+ const list=document.getElementById("reviewRows");if(!list)return;
+ appState.reviewRenderDirty=false;
+ const all=[...appState.shelfReviews.values()],reviews=all.filter(r=>r.needsReview);
+ const targets=mkData.filter(m=>["A","B","C","D","E"].includes(m.rowCode));
+ setText("reviewSummary","要確認 "+reviews.length+" / 確認済 "+(all.length-reviews.length)+" / 未巡回 "+(targets.length-all.length));
+ const rows=appState.reviewFilter==="unvisited"?targets.filter(m=>!appState.shelfReviews.has(m.id)).map(m=>({shelfId:m.id,unvisited:true})):appState.reviewFilter==="visited"?all:reviews;
+ const fragment=document.createDocumentFragment();
+ if(!rows.length){const p=document.createElement("div");p.textContent=appState.reviewFilter==="review"?"要確認の棚はありません（未巡回棚は判定対象外）。":"該当する棚はありません。";p.style.padding="8px 3px";fragment.append(p);}
+ for(const r of rows){
+  const button=document.createElement("button");button.type="button";button.className="reviewRow "+(r.unvisited?"is-unvisited":r.needsReview?"is-review":"is-ok");
+  const title=document.createElement("span");title.className="reviewTitle";title.textContent=r.shelfId+"　"+(r.unvisited?"未巡回":r.needsReview?"要確認":"確認済み");button.append(title);
+  const detail=document.createElement("span");detail.className="reviewDetail";
+  detail.textContent=r.unvisited?"まだ撮影していません。":"検出 / 台帳："+r.observedCount+" / "+r.expectedCount+"箱・"+r.observedUnits+" / "+r.expectedUnits+"個";button.append(detail);
+  if(!r.unvisited){const info=r.needsReview?r.reasons:r.details.map(p=>p.productId+" "+p.observed+"箱");for(const t of info){const line=document.createElement("span");line.className="reviewDetail";line.textContent=t;button.append(line);}}
+  button.addEventListener("click",()=>focusReviewShelf(r.shelfId));fragment.append(button);
+ }
+ list.replaceChildren(fragment);
+}
+function focusReviewShelf(shelfId){
+ const m=appState.shelfMaster.get(shelfId);if(!m||!appState.camera)return;
+ const camera=appState.camera,look=getDroneShelfLookDirection(m.qrSide);
+ camera.setTarget(new BABYLON.Vector3(m.x,m.y+.43,m.z));camera.alpha=Math.atan2(-look.z,-look.x);camera.beta=Math.PI/2.25;camera.radius=5.5;
+}
+function updateReviewMarkers(){
+ const scene=appState.drone.root?.getScene();if(!scene)return;
+ let mesh=appState.reviewMarkerMesh;
+ if(!mesh){
+  mesh=BABYLON.MeshBuilder.CreateBox("selectedItemReview_outline",{size:1},scene);
+  const mat=new BABYLON.StandardMaterial("selectedItemReviewMat",scene);mat.diffuseColor=new BABYLON.Color3(1,.73,.04);mat.emissiveColor=new BABYLON.Color3(1,.62,.025);mat.disableLighting=true;
+  mesh.material=mat;mesh.isPickable=false;appState.reviewMarkerMesh=mesh;
+ }
+ const matrices=[];
+ if(appState.mode==="drone")for(const r of appState.shelfReviews.values())if(r.needsReview){
+  const m=appState.shelfMaster.get(r.shelfId),b=shelfBasis(m);
+  for(const y of [.03,.86])matrices.push(cartonMatrix(shelfPoint(m,0,y,.50),[1.11,.033,.036],b.yaw));
+  for(const x of [-.54,.54])matrices.push(cartonMatrix(shelfPoint(m,x,.445,.50),[.035,.86,.036],b.yaw));
+ }
+ setThinMatrices(mesh,matrices);
+}
+function detectedForItem(item){
+    if(!item) return {count:0,units:0};
+    const obs=appState.observedByShelf.get(item.shelfId)||[];
+    const matching=obs.filter(o=>o.payload===item.qrPayload);
+    return {count:matching.length,units:matching.reduce((n,o)=>n+o.units,0)};
+}
+function clearObservations(){
+    appState.observations.clear();
+    appState.shelfReviews.clear();appState.reviewEvidence.clear();appState.reviewRenderDirty=true;updateReviewMarkers();
+    appState.observedByShelf.clear();
+    appState.observedUnits=0;
+    appState.drone.visited.clear();
+    appState.drone.finished=false;
+    appState.drone.scanPhase="travel";
+    appState.drone.lastQrCode="-";
+    appState.drone.searchQueue=[];appState.drone.targetOffset=null;appState.drone.candidateTracks=[];appState.drone.retryCount=0;appState.drone.unresolvedCount=0;appState.drone.scanFrames=0;appState.drone.shelfRetries=0;
+    niData.forEach(i=>{i.inventoryScanned=false;updateProductRow(i.id);});
+    renderShelfReviewPanel();
+    for(const batch of appState.cartonBatches.values()) updateCartonBatch(batch);
+}
+function shelfBasis(marker){
+    const outward=getDroneShelfLookDirection(marker.qrSide).scale(-1);
+    const across=Math.abs(outward.x)>.5 ? new BABYLON.Vector3(0,0,1):new BABYLON.Vector3(1,0,0);
+    const yaw=marker.qrSide==="posX"?Math.PI/2:marker.qrSide==="negX"?-Math.PI/2:marker.qrSide==="negZ"?Math.PI:0;
+    return {outward,across,yaw};
+}
+function shelfPoint(marker,lateral,vertical,front=PACK_GRID.front+PACK_GRID.labelOffset){
+    const {outward,across}=shelfBasis(marker);
+    return new BABYLON.Vector3(marker.x,marker.y+vertical,marker.z).add(across.scale(lateral)).add(outward.scale(front));
+}
+function cellKey(shelfId,col,row){return shelfId+":"+col+":"+row;}
+function cartonMatrix(position,scale,yaw){
+    return BABYLON.Matrix.Compose(new BABYLON.Vector3(...scale),BABYLON.Quaternion.RotationYawPitchRoll(yaw,0,0),position);
+}
+function planCartonLayout(item,capacity){
+ const d=item.packaging.dimensions,n=item.cartonCount,serial=Number(item.id.slice(4)),gap=.022;
+ const variants=[{w:d.width,depth:d.depth,rotated:false},{w:d.depth,depth:d.width,rotated:true}];
+ const maxStack=Math.min(d.maxStack,Math.floor((capacity.height+.008)/(d.height+.012)));
+ const solutions=[];
+ for(let cols=1;cols<=n;cols++){
+  for(let mask=0;mask<(1<<cols);mask++){
+   const shapes=Array.from({length:cols},(_,c)=>variants[d.allowQuarterTurn?(mask>>c)&1:0]);
+   const total=shapes.reduce((v,p)=>v+p.w,0)+gap*(cols-1);
+   if(total>capacity.width-.035||shapes.some(p=>p.depth>capacity.depth)||cols*maxStack<n)continue;
+   const heights=Array(cols).fill(1);let left=n-cols;
+   const order=Array.from({length:cols},(_,i)=>(serial+i)%cols);
+   for(let k=0;left>0&&k<n*cols;k++){const c=order[(serial%2?k:Math.floor(k/maxStack))%cols];if(heights[c]<maxStack){heights[c]++;left--;}}
+   for(let c=0;left>0&&c<cols;c++)while(left&&heights[c]<maxStack){heights[c]++;left--;}
+   if(left)continue;
+   solutions.push({shapes,heights,total,cols});
+  }
+ }
+ if(!solutions.length)return [];
+ // Deterministic varied arrangements: prefer lateral coverage for some shelves and towers for others.
+ const preferred=Math.min(n,1+serial%3);
+ solutions.sort((a,b)=>Math.abs(a.cols-preferred)-Math.abs(b.cols-preferred));
+ const best=solutions[Math.min(solutions.length-1,serial%Math.min(4,solutions.length))];
+ const spare=capacity.width-.035-best.total;
+ let edge=-capacity.width/2+.0175+spare*((serial%5)/4);
+ const layout=[];
+ for(let c=0;c<best.cols;c++){
+  const shape=best.shapes[c];const x=edge+shape.w/2;edge+=shape.w+gap;
+  for(let r=0;r<best.heights[c];r++){
+   // Thin separation is a visual seam; front faces all lie on a common shelf plane.
+   const y=.006+r*(d.height+.012)+d.height/2;
+   const label=Math.min(d.label,shape.w*.64,d.height*.70);
+   const j=layout.length,dx=(shape.w-label-.018)*((serial+j*3)%5-2)/4,dy=(d.height-label-.014)*((serial+j*2)%5-2)/4;
+   layout.push({x,y,w:shape.w,h:d.height,depth:shape.depth,label,lx:x+dx,ly:y+dy,rotated:shape.rotated});
+  }
+ }
+ return layout;
+}
+function planShelfLayout(items,capacity){
+ if(!items.length)return [];
+ if(items.length===1){const item=items[0],positions=planCartonLayout(item,capacity);return positions.length===item.cartonCount?positions.map(p=>({item,...p})):null;}
+ // Each stack contains one SKU/pack/lot; all columns share the front plane. No depth stacking.
+ const columns=[],gap=.024;
+ for(const item of items){
+  const d=item.packaging.dimensions,serial=Number(item.id.slice(4));
+  const rotate=d.allowQuarterTurn&&d.depth<d.width;
+  const w=rotate?d.depth:d.width,depth=rotate?d.width:d.depth;
+  const maxStack=Math.min(d.maxStack,Math.floor((capacity.height+.006)/(d.height+.012)));
+  if(!maxStack||depth>capacity.depth||w>capacity.width)return null;
+  let remain=item.cartonCount;
+  while(remain>0){const count=Math.min(maxStack,remain);columns.push({item,d,w,depth,count,serial,rotate});remain-=count;}
+ }
+ const width=columns.reduce((v,c)=>v+c.w,0)+gap*Math.max(0,columns.length-1);
+ if(width>capacity.width-.035)return null;
+ const arrangement=[];let edge=-width/2;
+ columns.forEach((c,ci)=>{
+  const x=edge+c.w/2;edge+=c.w+gap;
+  for(let r=0;r<c.count;r++){
+   const y=.006+r*(c.d.height+.012)+c.d.height/2;
+   const label=Math.min(c.d.label,c.w*.64,c.d.height*.70);
+   const dx=(c.w-label-.018)*((c.serial+r*3)%5-2)/4,dy=(c.d.height-label-.014)*((c.serial+r*2)%5-2)/4;
+   arrangement.push({item:c.item,x,y,w:c.w,h:c.d.height,depth:c.depth,label,lx:x+dx,ly:y+dy,rotated:c.rotate});
+  }
+ });
+ return arrangement;
+}
+function seedMixedShelves(){
+ // Move complete existing sample stock records, preserving global and row quantities.
+ const groups=new Map(niData.map(i=>[i.shelfId,[i]]));
+ for(const [index,source] of niData.entries()){
+  if(index%5!==1||source.cartonCount>3)continue;
+  const old=groups.get(source.shelfId);if(old?.length!==1)continue;
+  const from=appState.shelfMaster.get(source.shelfId);
+  const targets=niData.filter(t=>t!==source&&t.productId!==source.productId&&groups.get(t.shelfId)?.length===1&&appState.shelfMaster.get(t.shelfId)?.rowCode===from.rowCode)
+   .sort((a,b)=>Math.hypot(a.x-source.x,a.z-source.z,a.y-source.y)-Math.hypot(b.x-source.x,b.z-source.z,b.y-source.y));
+  const target=targets.find(t=>{const shelf=appState.shelfMaster.get(t.shelfId);return planShelfLayout([t,source],shelf.capacity)!==null;});
+  if(!target)continue;
+  groups.delete(source.shelfId);const to=appState.shelfMaster.get(target.shelfId);groups.get(to.id).push(source);
+  Object.assign(source,{shelfId:to.id,x:to.x,y:to.y,z:to.z,qrSide:to.qrSide,name:source.productName+" "+to.id});
+ }
+}
+function makeCartonRecords(){
+ const cartons=[];
+ for(const shelf of appState.shelfMaster.values()){
+  const items=[...(appState.occupiedSlots.get(slotKey(shelf.x,shelf.y,shelf.z))||[])];
+  if(!items.length)continue;
+  const layout=planShelfLayout(items,shelf.capacity);if(!layout){console.error("Shelf capacity exceeded",shelf.id);continue;}
+  const basis=shelfBasis(shelf),serials=new Map();
+  for(const p of layout){
+   const item=p.item,j=(serials.get(item.id)||0)+1;serials.set(item.id,j);
+   const position=shelfPoint(shelf,p.x,p.y,PACK_GRID.front-p.depth/2),labelPosition=shelfPoint(shelf,p.lx,p.ly);
+   cartons.push({internalId:item.id+"-PK"+j,shelfId:shelf.id,rowCode:shelf.rowCode,productId:item.productId,
+    payload:item.qrPayload,boxId:null,lotNumber:item.lotNumber,units:item.packaging.unitsPerPack,kind:item.packaging.type,
+    inventoryState:"stored",hasQr:item.hasDroneQr,labelPosition,bodyMatrix:cartonMatrix(position,[p.w,p.h,p.depth],basis.yaw),
+    labelMatrix:cartonMatrix(labelPosition,[p.label,p.label,1],basis.yaw)});
+  }
+ }
+ return cartons;
+}
+
+function setThinMatrices(mesh,matrices){
+    if(!matrices.length){mesh.setEnabled(false);return;}
+    const buffer=new Float32Array(matrices.length*16);
+    matrices.forEach((m,i)=>m.copyToArray(buffer,i*16));
+    mesh.thinInstanceSetBuffer("matrix",buffer,16,true);
+    mesh.thinInstanceRefreshBoundingInfo();
+    mesh.setEnabled(true);
+}
+function makeBatchBox(scene,name,material){
+    const mesh=BABYLON.MeshBuilder.CreateBox(name,{size:1},scene);
+    mesh.material=material;
+    mesh.isPickable=false;
+    mesh.metadata={type:"physicalCarton"};
+    return mesh;
+}
+function updateCartonBatch(batch){
+ // Do not encode the read state as color in the camera image: all bodies remain cardboard.
+ setThinMatrices(batch.normal,batch.cartons.map(c=>c.bodyMatrix));setThinMatrices(batch.observed,[]);
+}
+
+function buildPhysicalInventory(scene){
+    disposePhysicalInventory();
+    appState.cartons=makeCartonRecords();
+    const rowGroups=new Map(), qrGroups=new Map();
+    for(const carton of appState.cartons){
+        if(!rowGroups.has(carton.rowCode)) rowGroups.set(carton.rowCode,[]);
+        rowGroups.get(carton.rowCode).push(carton);
+        if(carton.hasQr){
+            if(!qrGroups.has(carton.payload))qrGroups.set(carton.payload,[]);
+            qrGroups.get(carton.payload).push(carton.labelMatrix);
+        }
+    }
+    const normalMaterial=getDroneCardboardMaterial(scene),seenMaterial=getDroneScannedMaterial(scene);
+    for(const [rowCode,cartons] of rowGroups){
+        const batch={cartons,normal:makeBatchBox(scene,"cartons_"+rowCode,normalMaterial),observed:makeBatchBox(scene,"seenCartons_"+rowCode,seenMaterial)};
+        appState.cartonBatches.set(rowCode,batch);
+        updateCartonBatch(batch);
+    }
+    for(const [payload,matrices] of qrGroups){
+        let mat=appState.labelMaterials.get(payload);
+        if(!mat){
+            mat=new BABYLON.StandardMaterial("packQrMat_"+appState.labelMaterials.size,scene);
+            mat.diffuseTexture=createQrTexture(scene,{id:"pack_"+appState.labelMaterials.size,qrPayload:payload});
+            mat.diffuseTexture.updateSamplingMode(BABYLON.Texture.NEAREST_SAMPLINGMODE);
+            mat.emissiveTexture=mat.diffuseTexture;
+            mat.disableLighting=true;
+            mat.specularColor=BABYLON.Color3.Black();
+            mat.backFaceCulling=false;
+            appState.labelMaterials.set(payload,mat);
+        }
+        const plane=BABYLON.MeshBuilder.CreatePlane("packQr_"+appState.cartonLabels.length,{size:1},scene);
+        plane.material=mat;plane.isPickable=false;
+        plane.metadata={type:"physicalLabel"};
+        setThinMatrices(plane,matrices);
+        appState.cartonLabels.push(plane);
+    }
+}
+function disposePhysicalInventory(){
+    for(const b of appState.cartonBatches.values()){b.normal.dispose();b.observed.dispose();}
+    appState.cartonBatches.clear();
+    for(const plane of appState.cartonLabels) plane.dispose();
+    appState.cartonLabels=[];
+    appState.cartons=[];
+}
+// Recognizable payload does not contain either a unique external carton ID or internal ID.
+function parsePackPayload(payload){
+    const m=/^W\|(P\d{3})\|([BC])\|(\d{1,4})\|([A-Z0-9-]{1,18})$/.exec(payload);
+    if(!m||Number(m[3])<1) return null;
+    return {payload,productId:m[1],type:m[2],units:Number(m[3]),lot:m[4]==="-"?null:m[4]};
+}
+function locateObservedCell(px,py,frame){
+ const marker=frame.marker;if(!marker)return null;
+ const identity=BABYLON.Matrix.Identity(),{outward,across}=shelfBasis(marker);
+ const a=BABYLON.Vector3.Unproject(new BABYLON.Vector3(px,py,0),frame.width,frame.height,identity,frame.view,frame.proj);
+ const b=BABYLON.Vector3.Unproject(new BABYLON.Vector3(px,py,1),frame.width,frame.height,identity,frame.view,frame.proj);
+ const dir=b.subtract(a),den=BABYLON.Vector3.Dot(dir,outward);
+ if(Math.abs(den)<1e-6)return null;
+ const t=BABYLON.Vector3.Dot(shelfPoint(marker,0,0).subtract(a),outward)/den;if(t<0||t>1)return null;
+ const pos=a.add(dir.scale(t)),offset=pos.subtract(new BABYLON.Vector3(marker.x,marker.y,marker.z));
+ const x=BABYLON.Vector3.Dot(offset,across),y=offset.y;
+ if(Math.abs(x)>.55||y<.004||y>.89)return null;
+ return {shelfId:marker.id,rowCode:marker.rowCode,x,y,position:pos};
+}
+
+function recordPackObservation(parsed,location){
+ if(!location)return false;
+ const observations=appState.observedByShelf.get(location.shelfId)||[];
+ const match=observations.find(o=>Math.hypot(o.x-location.x,o.y-location.y)<POSITION_TOLERANCE);
+ if(match){
+  if(match.payload!==parsed.payload){appState.drone.qrDecodeError="近接する異なるQR：要確認";getReviewEvidence(location.shelfId).conflict=true;}
+  return false;
+ }
+ const obs={...parsed,...location,key:location.shelfId+"#"+observations.length};
+ appState.observations.set(obs.key,obs);observations.push(obs);appState.observedByShelf.set(obs.shelfId,observations);
+ appState.observedUnits+=obs.units;
+ // Only after reading: compare ledger rows for display; never use them in recognition or navigation.
+ const marker=appState.shelfMaster.get(obs.shelfId),items=marker&&appState.occupiedSlots.get(slotKey(marker.x,marker.y,marker.z));
+ for(const item of items||[]){item.inventoryScanned=detectedForItem(item).count===item.cartonCount;updateProductRow(item.id);}
+ return true;
+}
+
+function projectShelfRect(frame,left=-.55,right=.55,low=.008,high=.89){
+ const vp=frame.view.multiply(frame.proj),viewport=new BABYLON.Viewport(0,0,frame.width,frame.height);
+ const coords=[[left,low],[left,high],[right,low],[right,high]].map(([x,y])=>BABYLON.Vector3.Project(shelfPoint(frame.marker,x,y),BABYLON.Matrix.Identity(),vp,viewport));
+ if(coords.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))return null;
+ const x=Math.max(0,Math.floor(Math.min(...coords.map(p=>p.x)))),y=Math.max(0,Math.floor(Math.min(...coords.map(p=>p.y))));
+ const x1=Math.min(frame.width,Math.ceil(Math.max(...coords.map(p=>p.x)))),y1=Math.min(frame.height,Math.ceil(Math.max(...coords.map(p=>p.y))));
+ return x1-x>=12&&y1-y>=12?{x,y,w:x1-x,h:y1-y}:null;
+}
+function detectCartonRegions(image,region,frame){
+ // Color segmentation of the rendered camera pixels (no mesh/stock access).
+ const step=2,w=Math.floor(region.w/step),h=Math.floor(region.h/step);
+ if(w<3||h<3)return [];
+ const mask=new Uint8Array(w*h),queue=new Int32Array(w*h),data=image.data;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=((region.y+y*step)*image.width+region.x+x*step)*4,r=data[i],g=data[i+1],b=data[i+2];
+  if(r>23&&g>13&&r-g>5&&g-b>4&&r-b>12&&r<g*2.7&&g>b*1.06)mask[y*w+x]=1;
+ }
+ const candidates=[];
+ for(let i=0;i<mask.length;i++){
+  if(mask[i]!==1)continue;
+  let head=0,tail=1,minX=w,maxX=0,minY=h,maxY=0;queue[0]=i;mask[i]=2;
+  while(head<tail){
+   const p=queue[head++],x=p%w,y=(p/w)|0;
+   minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+   if(x>0&&mask[p-1]===1){mask[p-1]=2;queue[tail++]=p-1;}
+   if(x<w-1&&mask[p+1]===1){mask[p+1]=2;queue[tail++]=p+1;}
+   if(y>0&&mask[p-w]===1){mask[p-w]=2;queue[tail++]=p-w;}
+   if(y<h-1&&mask[p+w]===1){mask[p+w]=2;queue[tail++]=p+w;}
+  }
+  const bw=(maxX-minX+1)*step,bh=(maxY-minY+1)*step;
+  if(tail<38||bw<14||bh<14||tail/((maxX-minX+1)*(maxY-minY+1))<.20)continue;
+  const rect={x:region.x+minX*step,y:region.y+minY*step,w:bw,h:bh};
+  const center=locateObservedCell(rect.x+rect.w/2,rect.y+rect.h/2,frame);
+  if(!center)continue;
+  // projected box extents from the pixel boundary; clamp to the shelf ROI.
+  const corners=[[rect.x+2,rect.y+2],[rect.x+rect.w-2,rect.y+2],[rect.x+2,rect.y+rect.h-2],[rect.x+rect.w-2,rect.y+rect.h-2]]
+   .map(([x,y])=>locateObservedCell(x,y,frame)).filter(Boolean);
+  if(!corners.length)continue;
+  const xs=corners.map(p=>p.x).concat(center.x),ys=corners.map(p=>p.y).concat(center.y);
+  if(Math.max(...xs)-Math.min(...xs)<.085||Math.max(...ys)-Math.min(...ys)<.070)continue;
+  candidates.push({rect,x:center.x,y:center.y,left:Math.min(...xs)-.025,right:Math.max(...xs)+.025,low:Math.min(...ys)-.025,high:Math.max(...ys)+.025,shelfId:frame.marker.id});
+ }
+ return candidates.sort((a,b)=>b.rect.w*b.rect.h-a.rect.w*a.rect.h).slice(0,12);
+}
+function candidateResolved(candidate){
+ return (appState.observedByShelf.get(candidate.shelfId)||[]).some(o=>o.x>=candidate.left&&o.x<=candidate.right&&o.y>=candidate.low&&o.y<=candidate.high);
+}
+function expandCrop(rect,region,pad=8){
+ const x=Math.max(region.x,rect.x-pad),y=Math.max(region.y,rect.y-pad),x1=Math.min(region.x+region.w,rect.x+rect.w+pad),y1=Math.min(region.y+region.h,rect.y+rect.h+pad);
+ return {x,y,w:x1-x,h:y1-y};
+}
+
+function decodeCellCrop(image,rect,limit=1,scale=1){
+ if(!rect||rect.w<12||rect.h<12)return [];
+ const width=rect.w*scale,height=rect.h*scale,rgba=new Uint8ClampedArray(width*height*4);
+ if(scale===1){
+  for(let y=0;y<rect.h;y++){const off=((rect.y+y)*image.width+rect.x)*4;rgba.set(image.data.subarray(off,off+rect.w*4),y*rect.w*4);}
+ }else{
+  // Nearest-neighbor crop enlargement supplies no new image information.
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const off=((rect.y+Math.floor(y/scale))*image.width+rect.x+Math.floor(x/scale))*4,k=(y*width+x)*4;
+   rgba[k]=image.data[off];rgba[k+1]=image.data[off+1];rgba[k+2]=image.data[off+2];rgba[k+3]=255;
+  }
+ }
+ const results=[];
+ for(let attempt=0;attempt<limit;attempt++){
+  const started=performance.now(),result=window.jsQR(rgba,width,height,{inversionAttempts:"dontInvert"});
+  appState.perf.decodeMs=performance.now()-started;appState.perf.decodeTotal+=appState.perf.decodeMs;appState.perf.decodes++;
+  if(!result)break;
+  const loc={};for(const k of ["topLeftCorner","topRightCorner","bottomLeftCorner","bottomRightCorner"]){const p=result.location[k];loc[k]={x:p.x/scale+rect.x,y:p.y/scale+rect.y};}
+  results.push({payload:result.data,location:loc});
+  const pts=Object.values(result.location),x0=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.x))-3*scale)),x1=Math.min(width,Math.ceil(Math.max(...pts.map(p=>p.x))+3*scale));
+  const y0=Math.max(0,Math.floor(Math.min(...pts.map(p=>p.y))-3*scale)),y1=Math.min(height,Math.ceil(Math.max(...pts.map(p=>p.y))+3*scale));
+  for(let y=y0;y<y1;y++)rgba.fill(255,(y*width+x0)*4,(y*width+x1)*4);
+ }
+ return results;
+}
+function qrRunRatio(lengths){
+ const m=lengths.reduce((a,b)=>a+b,0)/7;
+ if(m<.85||m>18)return null;
+ const ratios=[1,1,3,1,1];
+ if(lengths.some((v,i)=>Math.abs(v-ratios[i]*m)>m*(i===2?1.25:.75)))return null;
+ return m;
+}
+function detectQrPatternRegions(image,region,frame){
+ // Locate 1:1:3:1:1 finder-pattern runs in actual RGB image pixels; neither a QR payload
+ // nor a box ID is inferred here. Three mutually perpendicular finders suggest a region.
+ const w=region.w,h=region.h,bits=new Uint8Array(w*h),data=image.data;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const k=((region.y+y)*image.width+region.x+x)*4;
+  bits[y*w+x]=(data[k]*.299+data[k+1]*.587+data[k+2]*.114)<126?1:0;
+ }
+ const groups=[];
+ const vertical=(x,y,ref)=>{
+  if(x<1||x>=w-1||y<1||y>=h-1||!bits[y*w+x])return null;
+  let a=y,b=y;
+  while(a>0&&bits[(a-1)*w+x]&&y-a<70)a--;
+  while(b<h-1&&bits[(b+1)*w+x]&&b-y<70)b++;
+  let q=a-1,u=0,v=0;
+  while(q>=0&&!bits[q*w+x]&&u<40){u++;q--;}
+  while(q>=0&&bits[q*w+x]&&v<40){v++;q--;}
+  if(q<0||!u||!v||bits[q*w+x])return null;
+  let r=b+1,j=0,k=0;while(r<h&&!bits[r*w+x]&&j<40){j++;r++;}
+  while(r<h&&bits[r*w+x]&&k<40){k++;r++;}
+  if(r>=h||!j||!k||bits[r*w+x])return null;
+  const m=qrRunRatio([v,u,b-a+1,j,k]);if(!m||m/ref<.52||m/ref>1.9)return null;
+  return {y:(a+b)/2,m};
+ };
+ for(let y=1;y<h-1;y+=2){
+  const runs=[];let start=0,old=bits[y*w];
+  for(let x=1;x<=w;x++){
+   const bit=x<w?bits[y*w+x]:2;
+   if(bit===old)continue;
+   runs.push({start,n:x-start,bit:old});
+   if(runs.length>6)runs.shift();
+   if(runs.length>=5&&bit===0&&runs[runs.length-5].bit===1){
+    const a=runs.slice(-5),m=qrRunRatio(a.map(v=>v.n));
+    if(m){
+     const cx=Math.round(a[2].start+(a[2].n-1)/2),cross=vertical(cx,y,m);
+     if(cross){
+      const unit=(m+cross.m)/2,existing=groups.find(g=>Math.hypot(g.x-cx,g.y-cross.y)<Math.max(2.8,g.m*1.45));
+      if(existing){const n=++existing.hits;existing.x+=(cx-existing.x)/n;existing.y+=(cross.y-existing.y)/n;existing.m+=(unit-existing.m)/n;}
+      else if(groups.length<160)groups.push({x:cx,y:cross.y,m:unit,hits:1});
+     }
+    }
+   }
+   start=x;old=bit;
+  }
+ }
+ const finders=groups.filter(g=>g.hits>=2||g.m>=2.4).sort((a,b)=>b.hits-a.hits).slice(0,48),triples=[];
+ for(let i=0;i<finders.length;i++)for(let j=0;j<finders.length;j++)for(let k=j+1;k<finders.length;k++){
+  if(i===j||i===k)continue;
+  const a=finders[i],b=finders[j],c=finders[k],m=(a.m+b.m+c.m)/3;
+  if(Math.max(a.m,b.m,c.m)>Math.min(a.m,b.m,c.m)*1.65)continue;
+  const ux=b.x-a.x,uy=b.y-a.y,vx=c.x-a.x,vy=c.y-a.y,l1=Math.hypot(ux,uy),l2=Math.hypot(vx,vy);
+  if(Math.min(l1,l2)<9*m||Math.max(l1,l2)>36*m||l1/l2<.72||l1/l2>1.38)continue;
+  const angle=Math.abs((ux*vx+uy*vy)/(l1*l2));if(angle>.28)continue;
+  const xs=[a.x,b.x,c.x,b.x+c.x-a.x],ys=[a.y,b.y,c.y,b.y+c.y-a.y],pad=5*m;
+  const x0=Math.max(0,Math.floor(Math.min(...xs)-pad)),x1=Math.min(w,Math.ceil(Math.max(...xs)+pad)),y0=Math.max(0,Math.floor(Math.min(...ys)-pad)),y1=Math.min(h,Math.ceil(Math.max(...ys)+pad));
+  const cx=region.x+(b.x+c.x)/2,cy=region.y+(b.y+c.y)/2,center=locateObservedCell(cx,cy,frame);
+  if(!center)continue;
+  const corners=[[region.x+x0+1,region.y+y0+1],[region.x+x1-1,region.y+y1-1]].map(([x,y])=>locateObservedCell(x,y,frame)).filter(Boolean);
+  // Reject very tiny projected patterns from beyond the mapped shelf plane, but do not use scene identities.
+  const extent=corners.length===2?Math.abs(corners[0].x-corners[1].x):.08;
+  if(extent<.046)continue;
+  const pixelSize=(l1+l2)/2+7*m,rad=Math.max(.032,Math.min(.115,extent*.52));
+  triples.push({kind:"qr",x:center.x,y:center.y,left:center.x-rad,right:center.x+rad,low:center.y-rad,high:center.y+rad,
+   shelfId:frame.marker.id,rect:{x:region.x+x0,y:region.y+y0,w:x1-x0,h:y1-y0},pixelSize,
+   nearDistance:pixelSize<48?PACK_GRID.close:PACK_GRID.near,score:angle+Math.abs(Math.log(l1/l2))+.06*Math.abs(l1/m-l2/m)});
+ }
+ const results=[];
+ for(const c of triples.sort((a,b)=>a.score-b.score)){
+  if(results.some(p=>Math.hypot(p.x-c.x,p.y-c.y)<.065))continue;
+  results.push(c);if(results.length>=12)break;
+ }
+ return results;
+}
+
+function decodePackFrame(image,frame){
+ if(!window.jsQR){appState.drone.qrDecodeError="QR解析未読込";getReviewEvidence(frame.marker.id).error=true;return [];}
+ const d=appState.drone;d.qrDecodeError="";d.scanFrames++;if(frame.phase==="scanNear")d.retryCount++;
+ const region=projectShelfRect(frame);if(!region){getReviewEvidence(frame.marker.id).error=true;return [];}
+ const qrCandidates=detectQrPatternRegions(image,region,frame),bodyCandidates=detectCartonRegions(image,region,frame);
+ const candidates=[...qrCandidates,...bodyCandidates];frame.candidates=candidates;
+ const overlay=[],seen=[];
+ const accept=result=>{
+  const parsed=parsePackPayload(result.payload);if(!parsed)return;
+  const points=Object.values(result.location),x=points.reduce((n,p)=>n+p.x,0)/4,y=points.reduce((n,p)=>n+p.y,0)/4;
+  if(seen.some(p=>Math.hypot(p.x-x,p.y-y)<10))return;seen.push({x,y});
+  const located=locateObservedCell(x,y,frame);if(!located)return;
+  const corners=points.map(p=>locateObservedCell(p.x,p.y,frame)).filter(Boolean);
+  if(corners.length===4&&(Math.max(...corners.map(p=>p.x))-Math.min(...corners.map(p=>p.x))<.038||Math.max(...corners.map(p=>p.y))-Math.min(...corners.map(p=>p.y))<.038))return;
+  recordPackObservation(parsed,located);
+  d.lastQrCode=parsed.productId+" "+PACK_DEFS[parsed.type].name+" "+parsed.units+"個入 @"+located.shelfId;
+  overlay.push(result.location);
+ };
+ for(const q of qrCandidates){
+  const crop=expandCrop(q.rect,region,6),r=decodeCellCrop(image,crop,1);
+  (r.length?r:q.pixelSize<85?decodeCellCrop(image,crop,1,2):[]).forEach(accept);
+ }
+ // The whole image and component crops supplement the pattern search; reading remains RGB-only.
+ if(!overlay.length||bodyCandidates.some(c=>!candidateResolved(c)))decodeCellCrop(image,region,3).forEach(accept);
+ for(const c of bodyCandidates)if(!candidateResolved(c))decodeCellCrop(image,expandCrop(c.rect,region),3).forEach(accept);
+ for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+  const tile=projectShelfRect(frame,col===0?-.55:-.12,col===0?.12:.55,row===0?.008:.31,row===0?.57:.89);
+  if(tile)decodeCellCrop(image,tile,2).forEach(accept);
+ }
+ for(const c of candidates)c.resolved=candidateResolved(c);
+ return overlay;
+}
+
+function getNiData(){
+    return createWarehouseItems();
+}
+
+function slotKey(x, y, z){
+    return `${x}:${y}:${z}`;
+}
+
+function isSlotOccupiedByOtherBox(x,y,z,draggedBox){
+ const slot=slotKey(x,y,z),others=[...(appState.occupiedSlots.get(slot)||[])].filter(i=>i.box!==draggedBox);
+ if(!draggedBox)return others.length>0;
+ const moving=appState.itemById.get(String(draggedBox.id));if(!moving)return others.length>0;
+ const marker=appState.markersBySlot.get(slot),shelf=marker&&appState.shelfMaster.get(marker.shelfId||marker.id);
+ // Identical payload rows would have ambiguous per-row allocation; keep a single aggregate per payload/shelf.
+ if(others.some(i=>i.qrPayload===moving.qrPayload))return true;
+ if(!shelf){const fallback=mkData.find(m=>m.x===x&&m.y===y&&m.z===z);return !fallback||planShelfLayout([...others,moving],appState.shelfMaster.get(fallback.id).capacity)===null;}
+ return planShelfLayout([...others,moving],shelf.capacity)===null;
+}
+
+function setBoxBasePosition(box){
+    box.position.x = box.x;
+    box.position.z = box.z;
+}
+
+function applyBoxLayout(item){
+    const baseHeight = item.box.metadata?.baseHeight || 0.5;
+    if(appState.heightMode === "fixed"){
+        item.box.scaling.y = 1;
+        item.box.position.y = item.box.y + baseHeight/2;
+    }else{
+        item.box.scaling.y = getItemHeightValue(item) * ITEM_HEIGHT_SCALE;
+        item.box.position.y = item.box.y + (baseHeight * item.box.scaling.y)/2;
+    }
+    setBoxBasePosition(item.box);
+}
+
+function getItemHeightValue(item){
+    return appState.heightMode === "stock" ? item.在庫数 : item.出荷数;
+}
+
+function getBoxVisualHeight(item){
+    const baseHeight = item.box.metadata?.baseHeight || 0.5;
+    return baseHeight * item.box.scaling.y;
+}
+
+function updateColumnLayout(x,z){
+ const items=[...(appState.columnItems.get(columnKey(x,z))||[])].sort((a,b)=>a.y-b.y||a.id.localeCompare(b.id));
+ const levels=new Map();for(const i of items){if(!levels.has(i.y))levels.set(i.y,[]);levels.get(i.y).push(i);}
+ let previousTop=null;
+ for(const [y,group] of levels){
+  const n=group.length,scale=Math.min(1,1.75/n),interval=.52*scale;
+  let top=previousTop;
+  for(const [index,item] of group.entries()){
+   item.box.scaling.x=scale;item.box.scaling.z=scale;
+   applyBoxLayout(item);
+   const shift=(index-(n-1)/2)*interval;
+   if(item.qrSide==="posX"||item.qrSide==="negX")item.box.position.z+=shift;else item.box.position.x+=shift;
+   if(appState.heightMode!=="fixed"&&previousTop!==null)item.box.position.y=previousTop+getBoxVisualHeight(item)/2;
+   top=Math.max(top??-Infinity,item.box.position.y+getBoxVisualHeight(item)/2);
+  }
+  previousTop=top;
+ }
+}
+
+function updateAllBoxHeights(){
+    for(const key of appState.columnItems.keys()){
+        const [x,z]=key.split(':').map(Number);
+        updateColumnLayout(x,z);
+    }
+    updateItemLocationMarker();
+}
+
+function cycleHeightMode(){
+    const modes = ["fixed", "shipping", "stock"];
+    const currentIndex = modes.indexOf(appState.heightMode);
+    appState.heightMode = modes[(currentIndex + 1) % modes.length];
+    updateAllBoxHeights();
+}
+
+function niBoxScaleSet(x,z){
+    updateColumnLayout(x,z);
+    updateItemLocationMarker();
+}
+
+//BOXの色を数量から作成する。少：緑　→　多：赤
+function createNiColor(quantity, maxValue){
+    const ratio = maxValue === 0 ? 0 : Math.max(0, Math.min(1, quantity / maxValue));
+    const redStart = 0.28;
+    const redRatio = Math.max(0, (ratio - redStart) / (1 - redStart));
+    const colorR = Math.min(1, 0.12 + ratio * 0.95 + redRatio * 0.45);
+    const colorG = Math.max(0.08, 1 - redRatio * 1.05);
+    return new BABYLON.Color3(colorR, colorG, 0);
+}
+
+function getTanaData(){
+    return createWarehouseRackData();
+}
+
+function getMkData(){
+    return createWarehouseMarkers();
+}
+
+</script>
