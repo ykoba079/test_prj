@@ -1843,9 +1843,9 @@ function finishPackScan(frame){
  } 
  d.searchQueue=d.searchQueue.filter(c=>!candidateResolved(c));
  if(d.searchQueue.length&&d.shelfRetries<SCAN_LIMIT){
-  d.targetOffset=d.searchQueue.shift();d.scanPhase="approach";d.shelfRetries++;d.retryCount++;d.nextCaptureAt=0;updateDronePanel();return;
+  d.targetOffset=d.searchQueue.shift();d.scanPhase="approach";d.shelfRetries++;d.nextCaptureAt=0;updateDronePanel();return;
  }
- d.unresolvedCount+=d.candidateTracks.filter(c=>!candidateResolved(c)).length;
+ d.unresolvedCount+=d.candidateTracks.filter(c=>!candidateResolved(c)).length;d.candidateTracks=[];
  d.visited.add(frame.marker.id);
  if(frame.phase==="scanNear")d.scanPhase="retreat";else advancePackRoute();
  updateDronePanel();
@@ -3323,6 +3323,7 @@ function clearObservations(){
     appState.drone.finished=false;
     appState.drone.scanPhase="travel";
     appState.drone.lastQrCode="-";
+    appState.drone.searchQueue=[];appState.drone.targetOffset=null;appState.drone.candidateTracks=[];appState.drone.retryCount=0;appState.drone.unresolvedCount=0;appState.drone.scanFrames=0;appState.drone.shelfRetries=0;
     niData.forEach(i=>{i.inventoryScanned=false;updateProductRow(i.id);});
     for(const batch of appState.cartonBatches.values()) updateCartonBatch(batch);
 }
@@ -3572,7 +3573,7 @@ function decodeCellCrop(image,rect,limit=1){
 
 function decodePackFrame(image,frame){
  if(!window.jsQR){appState.drone.qrDecodeError="QR解析未読込";return [];}
- const d=appState.drone;d.qrDecodeError="";d.scanFrames++;
+ const d=appState.drone;d.qrDecodeError="";d.scanFrames++;if(frame.phase==="scanNear")d.retryCount++;
  const region=projectShelfRect(frame);if(!region)return [];
  const candidates=detectCartonRegions(image,region,frame);frame.candidates=candidates;
  const overlay=[],seen=[];
