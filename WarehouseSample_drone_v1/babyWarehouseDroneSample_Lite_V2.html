@@ -53,7 +53,12 @@
                 background: #f7f8f5;
                 border-left: 1px solid #c8cec4;
                 color: #1f261f;
+                min-height: 0;
+                overflow-y: auto;
+                overflow-x: hidden;
             }
+            #productPanel > .panelSection, #productPanel > .productPanelHeader { flex-shrink: 0; }
+            #productList { min-height: 100px; }
             .productPanelHeader {
                 padding: 10px 12px;
                 border-bottom: 1px solid #d7ddd2;
@@ -566,7 +571,7 @@
         markerVisible: false,
         markersBySlot: new Map(),
         droneItems: [],
-        perf: { lastUpdate: 0, frames: 0, captures: 0, decodes: 0, decodeMs: 0, decodeTotal: 0, lastSample: 0 },
+        perf: { frames: 0, captures: 0, decodes: 0, decodeMs: 0, decodeTotal: 0, lastSample: 0, drawTotal: 0, drawPeak: 0 },
         productSort: { key: "出荷数", direction: "desc" },
         productSearch: "",
         productListCollapsed: true,
@@ -1944,6 +1949,7 @@ function renderDroneCameraView(force=false){
     if(drone.cameraCopyPending || drone.captureRequested){if(force) drone.previewPending=true;return;}
     if(!force && !drone.active) return;
     updateDroneCameraPose();
+    updateDroneRenderFrustum();
     const targets=drone.root.getScene().customRenderTargets;
     if(!targets.includes(drone.renderTarget)) targets.push(drone.renderTarget);
     drone.captureRequested=true;
@@ -3218,9 +3224,22 @@ function rebuildDroneRenderList(){
     const drone=appState.drone;
     if(!drone.renderTarget) return;
     const scene=drone.root.getScene();
-    drone.renderTarget.renderList=scene.meshes.filter(mesh=>
+    drone.renderCandidates=scene.meshes.filter(mesh=>
         mesh.metadata?.type!=='marker' && mesh.name!=='markerTemplate' &&
         !mesh.name.startsWith('inventoryDrone') && !mesh.name.startsWith('selectedItem'));
+    drone.renderTarget.renderList=drone.renderCandidates;
+}
+function updateDroneRenderFrustum(){
+    const drone=appState.drone;
+    // Standard view-frustum selection, not a QR detection shortcut. All visible
+    // opaque and transparent geometry remains in the camera, including occluders.
+    const viewProjection=drone.camera.getViewMatrix(true).multiply(drone.camera.getProjectionMatrix());
+    const planes=BABYLON.Frustum.GetPlanes(viewProjection);
+    drone.renderTarget.renderList=(drone.renderCandidates || []).filter(mesh=>{
+        if(!mesh.isEnabled() || !mesh.isVisible) return false;
+        mesh.computeWorldMatrix();
+        return mesh.isInFrustum(planes);
+    });
 }
 function syncProductListAfterMove(item){
     if(appState.productSort.key==='shelfId'||appState.productSort.key==='name'||appState.productSearch) renderProductList();
@@ -3247,21 +3266,24 @@ function updatePerformanceMonitor(){
     const perf=appState.perf,now=performance.now();
     perf.frames++;
     if(!document.getElementById('perfPanel').open){
-        perf.lastSample=now;perf.frames=0;perf.captures=0;perf.decodes=0;perf.decodeTotal=0;
+        perf.lastSample=now;perf.frames=0;perf.captures=0;perf.decodes=0;perf.decodeTotal=0;perf.drawTotal=0;perf.drawPeak=0;
         return;
     }
+    const calls=instrumentation.drawCallsCounter.current;
+    perf.drawTotal+=calls;perf.drawPeak=Math.max(perf.drawPeak,calls);
     if(!perf.lastSample){perf.lastSample=now;return;}
     if(now-perf.lastSample<1000) return;
     const dt=(now-perf.lastSample)/1000;
     const fps=perf.frames/dt;
     setText('perfValues',[
         'FPS '+fps.toFixed(1)+' | '+(1000/Math.max(fps,.1)).toFixed(1)+' ms/frame',
-        'Draw calls '+instrumentation.drawCallsCounter.current+' | Active meshes '+scene.getActiveMeshes().length,
+        'Draw calls avg '+(perf.drawTotal/Math.max(1,perf.frames)).toFixed(0)+' / peak '+perf.drawPeak,
+        'Active meshes '+scene.getActiveMeshes().length+' | Camera objects '+(appState.drone.active?appState.drone.renderTarget.renderList.length:0),
         'Mesh count '+scene.meshes.length+' | QR target '+appState.droneItems.length,
         'Drone camera '+(perf.captures/dt).toFixed(1)+' fps | QR '+(perf.decodes/dt).toFixed(1)+'/s',
         'QR decode avg '+(perf.decodes?(perf.decodeTotal/perf.decodes).toFixed(1):'–')+' ms'
     ].join('\n'));
-    perf.lastSample=now;perf.frames=0;perf.captures=0;perf.decodes=0;perf.decodeTotal=0;
+    perf.lastSample=now;perf.frames=0;perf.captures=0;perf.decodes=0;perf.decodeTotal=0;perf.drawTotal=0;perf.drawPeak=0;
 }
 
 function getNiData(){
