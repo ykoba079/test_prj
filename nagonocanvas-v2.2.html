@@ -66,6 +66,26 @@ for(let [x,y] of [[431,460],[431,505],[477,505],[431,460],[477,505],[477,460]]){
 function attr(array,type,extra={}){return j.accessors.push({bufferView:add(new Float32Array(array),34962),componentType:5126,count:6,type,...extra})-1}
 let limits=[0,1,2].map(i=>points.filter((_,k)=>k%3===i).map(Math.fround));
 j.meshes[2].primitives.push({attributes:{POSITION:attr(points,'VEC3',{min:limits.map(a=>Math.min(...a)),max:limits.map(a=>Math.max(...a))}),NORMAL:attr(Array(6).fill([0,1,0]).flat(),'VEC3'),TEXCOORD_0:attr(coords,'VEC2')},material});
+// Support only the documented oak footprint beneath missing scan triangles.
+let wood=[],woodUV=[];
+for(let [x0,y0,x1,y1] of [[9,632,662,1485],[180,238,676,640],[65,1460,565,1568]]){
+for(let [x,y] of [[x0,y0],[x0,y1],[x1,y1],[x0,y0],[x1,y1],[x1,y0]]){
+ let dx=x/100-3.278184,dz=y/100-9.217884;
+ wood.push(-.999969006*dx-.007870878*dz,.034,.007870878*dx-.999969006*dz);
+ woodUV.push(x/800,(y+100)/1800)
+}}
+function planeAttr(array,type,extra={}){return j.accessors.push({bufferView:add(new Float32Array(array),34962),componentType:5126,count:wood.length/3,type,...extra})-1}
+let bounds=[0,1,2].map(i=>wood.filter((_,k)=>k%3===i).map(Math.fround));
+j.meshes[2].primitives.push({attributes:{POSITION:planeAttr(wood,'VEC3',{min:bounds.map(a=>Math.min(...a)),max:bounds.map(a=>Math.max(...a))}),NORMAL:planeAttr(Array(wood.length/3).fill([0,1,0]).flat(),'VEC3'),TEXCOORD_0:planeAttr(woodUV,'VEC2')},material});
+j.materials[110].pbrMetallicRoughness.baseColorFactor=[.42,.423,.395,1];
+const aisle=j.meshes[3].primitives[0],pos=read(aisle.attributes.POSITION,Float32Array),color=new Float32Array(pos.length);
+for(let n=0;n<pos.length;n+=3){
+ let x=-1.610417-.859847062*pos[n]+.510551809*pos[n+2];
+ let w=Math.max(0,Math.min(1,(.21-pos[n+1])/.12,(-.01-x)*5));
+ let strip=Math.exp(-Math.pow((x+1.17)/.50,2));
+ color.fill(1-w*(.21+.23*strip),n,n+3)
+}
+aisle.attributes.COLOR_0=j.accessors.push({bufferView:add(color,34962),componentType:5126,count:pos.length/3,type:'VEC3'})-1;
 j.buffers[0].byteLength=len;
 let js=new TextEncoder().encode(JSON.stringify(j)),size=(js.length+3)&~3,out=new Uint8Array(28+size+len),dv=new DataView(out.buffer);
 out.set(new Uint8Array(buf,0,20));dv.setUint32(8,out.length,true);dv.setUint32(12,size,true);out.fill(32,20,20+size);out.set(js,20);dv.setUint32(20+size,len,true);dv.setUint32(24+size,0x004e4942,true);
