@@ -1,0 +1,107 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>那古野Canvas ｜ 会場の原状復帰 V2.1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#23332f;background:#eeede8;font:14px system-ui,sans-serif}canvas{display:block;width:100%;height:100dvh;touch-action:none;outline:none}header,footer,nav,#msg{position:fixed;display:flex;align-items:center;gap:8px}header{top:14px;left:16px;right:16px;justify-content:space-between}strong{font-size:18px}small{color:#51645d;font-size:12px}button,a,nav,#msg{font:inherit;color:inherit;background:#fff;border:1px solid #d8dcd6;border-radius:10px;padding:10px 14px;text-decoration:none;cursor:pointer}button:hover,a:hover{background:#f4faf6}nav{padding:4px;gap:2px;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);box-shadow:0 4px 20px #182e2414;white-space:nowrap}nav button{border:none;border-radius:7px;padding:11px 17px}button[aria-pressed=true]{background:#185849;color:white}footer{bottom:22px;right:16px}#msg{top:48%;left:50%;transform:translate(-50%,-50%);white-space:nowrap}#msg:empty{display:none}header div{display:grid;gap:3px}header a{font-size:13px}button:disabled{opacity:.55} @media(max-width:820px){footer{bottom:85px;right:12px}nav button{padding:11px 12px}header{left:12px;right:12px}small{font-size:11px}strong{font-size:16px}header a,footer a{padding:9px;font-size:12px}}
+</style>
+<canvas id="view" aria-label="会場の3Dモデル"></canvas>
+<header><div><strong>那古野Canvas　原状復帰</strong><small>机と椅子を図の位置・向きに戻してください。</small></div><a href="./index.html">一覧へ</a></header>
+<nav><button id="old" disabled>修正前</button><button id="fixed" aria-pressed="true" disabled>V2.1</button>｜<button id="topview">真上</button><button id="reset">初期位置</button></nav>
+<footer><a id="save" download="nagonocanvas-v2.1.glb" hidden>修正版GLB ↓</a></footer><div id="msg" role="status">会場を読み込み中…</div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.js"></script>
+<script>
+const $=id=>document.getElementById(id),canvas=$('view'),msg=$('msg');
+async function start(){
+const B=BABYLON,e=new B.Engine(canvas,true),scene=new B.Scene(e);scene.useRightHandedSystem=true;scene.clearColor=new B.Color4(.933,.929,.910,1);
+const camera=new B.ArcRotateCamera('view',0,1,30,B.Vector3.Zero(),scene);
+camera.minZ=.03;camera.lowerRadiusLimit=1;camera.upperRadiusLimit=180;camera.lowerBetaLimit=.001;camera.upperBetaLimit=1.54;camera.wheelDeltaPercentage=.045;camera.pinchDeltaPercentage=.006;camera.inertia=.65;camera.attachControl(canvas,true);
+const light=new B.HemisphericLight('sky',B.Axis.Y,scene);light.intensity=1.22;light.groundColor=new B.Color3(.56,.54,.51);
+function home(top=false){
+const aspect=canvas.clientWidth/canvas.clientHeight,wide=aspect>1.1;
+camera.setTarget(new B.Vector3(2.5,.6,0));camera.alpha=wide?Math.PI:Math.PI/2;camera.beta=top?.002:.47;
+camera.radius=Math.max(wide?21:30,(wide?25:17)/aspect);
+for(const k of ['AlphaOffset','BetaOffset','RadiusOffset','PanningX','PanningY'])camera['inertial'+k]=0
+}
+home();$('topview').onclick=()=>home(true);$('reset').onclick=()=>home();
+window.onresize=()=>{e.resize();home()};e.runRenderLoop(()=>{camera.panningSensibility=3500/camera.radius;scene.render()});
+const models=[],url='./models/nagonocanvas2a.glb';
+async function load(u){const result=await B.SceneLoader.ImportMeshAsync('','',u,scene,null,'.glb');return result.meshes[0]}
+function show(i){models.forEach((m,k)=>m.setEnabled(i===k));['old','fixed'].forEach((id,k)=>$(id).setAttribute('aria-pressed',i===k))}
+const res=await fetch(url);if(!res.ok)throw Error(res.status);const raw=await res.arrayBuffer();
+const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),n=>n.toString(16).padStart(2,'0')).join('');
+if(hash!=='0b36e3e31066201cbe1cacd1f2baf7c51746513b4627143fd775831d180dd685')throw Error('GLB version mismatch');
+const glb=b=>URL.createObjectURL(new Blob([b],{type:'model/gltf-binary'}));
+const original=glb(raw),fixed=glb(repair(raw));$('save').href=fixed;models[1]=await load(fixed);
+function repair(src){
+ const buf=src.slice(0), head=new DataView(buf), end=20+head.getUint32(12,true), j=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,end-20)));
+ const frames=[[1,0,6.886464,0],[-.709028412,-.705179925,1.083057,7.888801],[-.999969006,.007870878,2.778184,1.217884],[-.859847062,.510551809,-1.610417,-1.339912],[-.030334782,-.999539839,3.361284,-6.465622]];
+ const ramp=t=>Math.max(0,Math.min(1,t)),snap=(d,r)=>d*ramp(2-Math.abs(d)/r);
+ let floor=0,wall=0,cut=0;
+ for(let m=0;m<5;m++){
+ const [c,s,tx,tz]=frames[m],p=j.meshes[m].primitives[0],a=j.accessors[p.attributes.POSITION],idx=j.accessors[p.indices];
+ const view=(a,C,n)=>new C(buf,end+8+j.bufferViews[a.bufferView].byteOffset,a.count*n);
+ const v=view(a,Float32Array,3),f=view(idx,Uint32Array,1),norm=view(j.accessors[p.attributes.NORMAL],Float32Array,3);
+ let count=0; const outside=new Uint8Array(a.count);
+ a.min=[Infinity,Infinity,Infinity];a.max=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<v.length;i+=3){
+ let x=tx+c*v[i]+s*v[i+2],y=v[i+1],z=tz-s*v[i]+c*v[i+2],dx=0,dz=0;
+ if(z< -8.84 || (m===4&&x>8.52) || (m===3&&x< -3.46))outside[i/3]=1;
+ const h=[.012,.036,.055,.022,-.006][m];
+ if(y<.15){
+ let w=ramp((.15-y)/.055);
+ v[i+1]+=w*(h-y)*.985;floor++;
+ }
+ const w=ramp((y-.14)/.24);
+ if(m===3){
+ if(z<2.5)dx+=snap(-2.466-.024*z-x,.046);
+ if(z>3.25)dx+=snap(-3.40-x,.04);
+ if(x<-.45)dz+=snap(6.60+.018*x-z,.052);
+ }
+ if(m===4){dz+=snap(-8.73+.011*x-z,.061);if(z< -6.2)dx+=snap(8.47-x,.04)}
+ if(m===1&&x>.45)dz+=snap(8.68+.006*x-z,.065);
+ if(m===0){
+ if(z> -2.5)dx+=snap(7.055-.019*z-x,.072);
+ if(z< -3.6)dx+=snap(7.23-.022*z-x,.055);
+ }
+ if((m===2||m===3)&&x>-.55&&x<1.08){
+ if(z> -3.57&&z< -2.12){
+ dx+=snap(.82-x,.036)+snap(-.13-x,.029);
+ dz+=snap(-3.36-z,.032)+snap(-2.69-z,.032);
+ }
+ if(z>2.38&&z<3.9){
+ dx+=snap(.46-x,.035)+snap(-.26-x,.033);
+ dz+=snap(2.59-z,.035)+snap(3.31-z,.03);
+ }}
+ if(w&&(dx||dz)){v[i]+=w*(c*dx-s*dz);v[i+2]+=w*(s*dx+c*dz);wall++}
+ for(let k=0;k<3;k++){a.min[k]=Math.min(a.min[k],v[i+k]);a.max[k]=Math.max(a.max[k],v[i+k])}
+ }
+ let min=Infinity,max=0;
+ for(let i=0;i<f.length;i+=3){
+ let A=f[i],B=f[i+1],C=f[i+2];
+ if(outside[A]||outside[B]||outside[C]){cut++;continue}
+ let u=A*3,t=B*3,r=C*3,X=v[t]-v[u],Y=v[t+1]-v[u+1],Z=v[t+2]-v[u+2],D=v[r]-v[u],E=v[r+1]-v[u+1],F=v[r+2]-v[u+2];
+ let l=Y*F-Z*E,h=Z*D-X*F,k=X*E-Y*D,len=Math.hypot(l,h,k);
+ if(len<1e-9){cut++;continue}
+ if(Math.max(v[u+1],v[t+1],v[r+1])<.105&&Math.abs(h)>.8*len){
+ for(let q of [u,t,r]){norm[q]=l/len;norm[q+1]=h/len;norm[q+2]=k/len}
+ }
+ f[count++]=A;f[count++]=B;f[count++]=C;min=Math.min(min,A,B,C);max=Math.max(max,A,B,C)
+ }
+ const used=new Uint8Array(a.count);for(let i=0;i<count;i++)used[f[i]]=1;
+ a.min.fill(Infinity);a.max.fill(-Infinity);
+ for(let i=0;i<a.count;i++)for(let k=0;k<3;k++){
+ if(!used[i])v[3*i+k]=v[3*min+k];
+ a.min[k]=Math.min(a.min[k],v[3*i+k]);a.max[k]=Math.max(a.max[k],v[3*i+k])}
+ idx.count=count;idx.min=[min];idx.max=[max];
+ }
+ const node=j.nodes.findIndex(n=>n.mesh===29);
+ j.scenes[0].nodes=j.scenes[0].nodes.filter(i=>i!==node);
+ delete j.nodes[node].mesh;
+ console.log({floor,wall,cut});
+ const json=new TextEncoder().encode(JSON.stringify(j)),size=(json.length+3)&~3,out=new Uint8Array(20+size+buf.byteLength-end),d=new DataView(out.buffer);
+ out.set(new Uint8Array(buf,0,20));d.setUint32(8,out.length,true);d.setUint32(12,size,true);out.fill(32,20,20+size);out.set(json,20);out.set(new Uint8Array(buf,end),20+size);return out.buffer
+}
+show(1);msg.textContent='';$('save').hidden=false;
+$('fixed').disabled=false;$('fixed').onclick=()=>show(1);
+$('old').disabled=false;$('old').onclick=async()=>{if(!models[0]){msg.textContent='修正前を読み込み中…';$('old').disabled=true;try{models[0]=await load(original);msg.textContent=''}catch(err){msg.textContent='修正前を読み込めませんでした';return}finally{$('old').disabled=false}}show(0)}
+}
+start().catch(err=>{console.error(err);msg.textContent='読み込みに失敗しました。再読み込みしてください。'})
+</script></html>
