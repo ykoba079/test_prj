@@ -55,7 +55,7 @@ let material=j.materials.push({name:'Matte oak',pbrMetallicRoughness:{baseColorT
 let tex=j.accessors.push({bufferView:add(uv,34962),componentType:5126,count:uv.length/2,type:'VEC2'})-1;
 let indices=j.accessors.push({bufferView:add(new Uint32Array(faces),34963),componentType:5125,count:faces.length,type:'SCALAR'})-1;
 j.meshes[2].primitives.push({attributes:{...p.attributes,TEXCOORD_0:tex},indices,material});
-for(const mat of j.materials){let r=mat.pbrMetallicRoughness;if(r&&(r.baseColorFactor?.[0]===.4639682471752167||mat===j.materials[110])){r.roughnessFactor=.94;r.metallicFactor=0}}
+for(const mat of j.materials){let r=mat.pbrMetallicRoughness;if(r?.roughnessFactor>1)r.roughnessFactor=1;if(r&&(r.baseColorFactor?.[0]===.4639682471752167||mat===j.materials[110])){r.roughnessFactor=.94;r.metallicFactor=0}}
 // Fill the missing center of the scanned coffee table just below its upper surface.
 let points=[],coords=[];
 for(let [x,y] of [[431,460],[431,505],[477,505],[431,460],[477,505],[477,460]]){
