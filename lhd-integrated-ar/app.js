@@ -103,7 +103,7 @@ function sync(){
  const t=g.type;
  let on=states[building(t)].show!=='off'&& (t==='floor'?layers.wall:layers[t]);
  if(mode==='gallery'&&!['floor','gallery','wall'].includes(t))on=false;
- if(arActive&&t==='wall')on=false;else if(t==='wall')on=on&&V.Dot(scene.activeCamera.position,V.FromArray(g.wall))<22.95&&elev<1.34;
+ if(!arActive&&t==='wall')on=on&&V.Dot(scene.activeCamera.position,V.FromArray(g.wall))<22.95&&elev<1.34;
  if(t==='gallery'&&mode==='side'&&elev<.28&&g.outer&&V.Dot(v,V.FromArray(g.outer))>.1)on=false;
  if(solo||(selected&&g.mesh.route===selected))on=false;
  g.mesh.setEnabled(on)
