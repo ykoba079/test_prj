@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Babylon.js 卓上AR テスト</title>
+<script src="../lhd-demo2026/vendor/babylon.js"></script>
+<script src="cv.js"></script><script src="aruco.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#101921;color:#eff5f7;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Yu Gothic",sans-serif}body{display:flex;flex-direction:column;overflow:hidden}header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #33454f}header a{color:#90e3d5;text-decoration:none}header b{font-size:16px}main{flex:1;min-height:0;position:relative;display:grid;place-items:center;background:#070c10;overflow:hidden}#stage{position:relative;width:100%;height:100%;overflow:hidden}video,#render,#debug{position:absolute;inset:0;width:100%;height:100%}video{object-fit:fill}#render{touch-action:none}#debug{pointer-events:none}#hint{position:absolute;top:12px;left:12px;right:12px;pointer-events:none;display:flex;gap:8px;justify-content:space-between}#hint span{background:#0a171ee8;padding:6px 10px;border-radius:7px;font-size:12px}#intro{position:absolute;max-width:400px;width:calc(100% - 32px);padding:24px;background:#172832ee;border:1px solid #385561;border-radius:16px;text-align:center}#intro h2{margin:0 0 10px;font-size:21px}#intro p{font-size:14px;color:#c0cfd6}button,a.button{border:1px solid #36525f;background:#233845;color:#eff5f7;border-radius:8px;padding:10px 12px;font:inherit;cursor:pointer;text-decoration:none}button.primary{background:#80e0cc;color:#102a2c;border-color:#80e0cc;font-weight:bold}button:disabled{opacity:.4}footer{padding:10px 12px max(10px,env(safe-area-inset-bottom));background:#14232d;border-top:1px solid #33454f}#controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#controls button{font-size:13px;padding:7px 11px}#controls label{font-size:12px}#controls input{width:100px;vertical-align:middle;accent-color:#80e0cc}#msg{min-height:20px;margin-top:6px;color:#b8cbd3;font-size:12px}details{font-size:12px;color:#bad0d7}details a{color:#90e3d5}#paper{display:none}[hidden]{display:none!important}
+@page{size:A4 portrait;margin:0}@media print{html,body{margin:0;background:white;display:block;overflow:visible;width:210mm;height:297mm}header,main,footer{display:none!important}#paper{display:block;width:210mm;height:297mm;color:black}}
+</style></head><body>
+<header><a href="../" aria-label="一覧">←</a><b>Babylon.js 卓上AR</b><span style="margin-left:auto;font-size:12px;color:#9cb9c6">マーカー追跡</span></header>
+<main id="area"><div id="stage"><video id="video" playsinline muted></video><canvas id="render"></canvas><canvas id="debug"></canvas><div id="hint"><span id="tracking">カメラ停止</span><span id="stats">—</span></div></div>
+<div id="intro"><h2>卓上AR テスト</h2><p>マーカー用紙をA4・実際のサイズ（100%）で印刷して机に置き、カメラを向けてください。印刷前の確認には別の画面に用紙を表示して使用できます。</p><button id="start" class="primary">カメラを起動</button> <button id="showPaper">用紙を開く</button><p style="margin-bottom:0">映像は端末の中だけで処理します。</p></div></main>
+<footer><div id="controls"><button id="stop" disabled>カメラ停止</button><button id="print">マーカー印刷</button><button id="preview">用紙表示</button><button id="toggle" aria-pressed="false">検出枠</button><label>画角 <input id="fov" type="range" min="40" max="85" step="1" value="58"><span id="fovVal">58°</span></label></div><div id="msg">iPhone・Android共通の試作。実機検証用。</div><details><summary>操作とライセンス</summary>黒いマーカーの一辺は36mm。4個のうち1個以上を映してください。位置推定はカメラの画角を近似しています。用紙全体が映るほど安定します。カメラ権限を許可してください。<br><a href="LICENSE.txt" target="_blank">js-aruco2 ライセンス・由来ライブラリの通知</a> · <a href="../lhd-demo2026/vendor/BABYLON-LICENSE.md" target="_blank">Babylon.js Apache-2.0</a></details></footer>
+<div id="paper"></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), B=BABYLON;
+const SIZE=.036, board=[{id:10,x:-.065,y:-.095},{id:22,x:.065,y:-.095},{id:35,x:.065,y:.095},{id:48,x:-.065,y:.095}], markerMap=new Map(board.map(m=>[m.id,m]));
+const dict=new AR.Dictionary("ARUCO_MIP_36h12"), detector=new AR.Detector({dictionaryName:"ARUCO_MIP_36h12",maxHammingDistance:2});
+function boardSVG(){
+ const ns="http://www.w3.org/2000/svg";let svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 210 297");svg.style.cssText="display:block;width:210mm;height:297mm;background:white";
+ const add=(tag,attrs,parent=svg)=>{let x=document.createElementNS(ns,tag);for(let k in attrs)x.setAttribute(k,attrs[k]);parent.append(x);return x};
+ add("rect",{width:210,height:297,fill:"white"});
+ for(const m of board){let n=new DOMParser().parseFromString(dict.generateSVG(m.id),"image/svg+xml").documentElement; n.setAttribute("x",105+m.x*1000-22.5);n.setAttribute("y",148.5+m.y*1000-22.5);n.setAttribute("width",45);n.setAttribute("height",45);svg.append(document.importNode(n,true))}
+ let text=(y,s,size=4)=>{let el=add("text",{x:105,y,"text-anchor":"middle","font-size":size,"font-family":"sans-serif",fill:"#111"});el.textContent=s};
+ text(20,"Babylon.js AR / A4 • 100%",5);text(280,"Black square: 36 mm    |    Do not scale");
+ add("path",{d:"M100 148.5 H110 M105 143.5 V153.5",stroke:"#aaa","stroke-width":.4});
+ add("path",{d:"M80 269 H130 M80 267 V271 M130 267 V271",stroke:"#222","stroke-width":.5});text(265,"50 mm");
+ return svg;
+}
+$("paper").append(boardSVG());
+function openPaper(){let blob=new Blob([new XMLSerializer().serializeToString(boardSVG())],{type:"image/svg+xml"});let url=URL.createObjectURL(blob);let a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+$("showPaper").onclick=$("preview").onclick=openPaper;$("print").onclick=()=>window.print();
+const vec=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),norm=a=>Math.hypot(...a),unit=a=>mul(a,1/norm(a)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function solve(A,b){let n=b.length;A=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let k=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[k][i]))k=j;if(Math.abs(A[k][i])<1e-10)return null;[A[i],A[k]]=[A[k],A[i]];let d=A[i][i];for(let j=i;j<=n;j++)A[i][j]/=d;for(let k=0;k<n;k++)if(k!==i){let f=A[k][i];for(let j=i;j<=n;j++)A[k][j]-=f*A[i][j]}}return A.map(r=>r[n])}
+function pose(markers,w,h,f){
+ let pts=[];let valid=markers.filter(m=>markerMap.has(m.id));
+ for(const m of valid){let a=markerMap.get(m.id);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],i)=>{let c=m.corners[i];pts.push([(a.x+x*SIZE/2)*10,(a.y+y*SIZE/2)*10,(c.x-w/2)/f,(c.y-h/2)/f])})}
+ if(pts.length<4)return null;
+ const fit=pts=>{let A=Array.from({length:8},()=>Array(8).fill(0)),b=Array(8).fill(0);for(let [X,Y,x,y] of pts){for(let [r,v] of [[[X,Y,1,0,0,0,-x*X,-x*Y],x],[[0,0,0,X,Y,1,-y*X,-y*Y],y]])for(let i=0;i<8;i++){b[i]+=r[i]*v;for(let j=0;j<8;j++)A[i][j]+=r[i]*r[j]}}
+ let q=solve(A,b);if(!q)return null;let a=[q[0],q[3],q[6]],b2=[q[1],q[4],q[7]],s=2/(norm(a)+norm(b2));let r1=unit(a),r2=unit(vec(b2,mul(r1,dot(b2,r1)))),n=cross(r1,r2),t=mul([q[2],q[5],1],s*.1);
+ if(![...r1,...r2,...n,...t].every(Number.isFinite)||t[2]<.045||t[2]>5)return null;
+ let err=Math.sqrt(pts.reduce((sum,[X,Y,x,y])=>{let p=r1.map((v,i)=>v*X*.1+r2[i]*Y*.1+t[i]);return sum+((p[0]/p[2]-x)**2+(p[1]/p[2]-y)**2)*f*f},0)/pts.length);
+ return {r1,r2,n,t,err,count:pts.length/4}};
+ let result=fit(pts);
+ if(valid.length>1&&(!result||result.err>7)){let best=null;for(let i=0;i<valid.length;i++){let p=fit(pts.slice(i*4,i*4+4));if(p&&(!best||p.err<best.err))best=p}result=best}
+ return result&&result.err<14?result:null;
+}
+const engine=new B.Engine($("render"),true,{alpha:true,premultipliedAlpha:false,preserveDrawingBuffer:true});
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(0,0,0,0);
+const cam=new B.FreeCamera("AR camera",new B.Vector3(0,.5,-.6),scene);cam.minZ=.008;cam.maxZ=10;cam.inputs.clear();cam.rotationQuaternion=B.Quaternion.Identity();
+const hemi=new B.HemisphericLight("sky",new B.Vector3(.3,1,-.4),scene);hemi.intensity=1;
+const root=new B.TransformNode("model",scene);root.setEnabled(false);
+const cube=B.MeshBuilder.CreateBox("cube",{size:.055},scene);cube.parent=root;cube.position.y=.0275;
+const mat=new B.StandardMaterial("jade",scene);mat.diffuseColor=B.Color3.FromHexString("#38bda9");mat.specularColor=new B.Color3(.25,.25,.25);cube.material=mat;
+const outline=B.MeshBuilder.CreateBox("base",{width:.072,height:.002,depth:.072},scene);outline.parent=root;outline.position.y=.001;const baseMat=new B.StandardMaterial("base",scene);baseMat.diffuseColor=B.Color3.FromHexString("#e3edee");outline.material=baseMat;
+const arrow=(name,axis,color)=>{let m=B.MeshBuilder.CreateLines(name,{points:[B.Vector3.Zero(),axis]},scene);m.color=B.Color3.FromHexString(color);m.parent=root};arrow("X",new B.Vector3(.105,.002,0),"#ff6040");arrow("Z",new B.Vector3(0,.002,.105),"#429cff");arrow("Y",new B.Vector3(0,.105,0),"#80f15e");
+let stream=null,running=false,starting=false,debug=false,last=0,lastSeen=0,was=false,count=0,frameId=-1;
+const sample=document.createElement("canvas"),ctx=sample.getContext("2d",{willReadFrequently:true}),dc=$("debug").getContext("2d");let W=0,H=0;
+function fitStage(){if(!W||!H)return;let a=$("area"),s=Math.min(a.clientWidth/W,a.clientHeight/H);$("stage").style.width=Math.floor(W*s)+"px";$("stage").style.height=Math.floor(H*s)+"px";engine.resize()}
+window.addEventListener("resize",fitStage);
+function setPose(p,w,h,f,now){let {r1:a,r2:b,n,t}=p;
+ let v=B.Matrix.FromValues(a[0],-a[1],a[2],0,-n[0],n[1],-n[2],0,-b[0],b[1],-b[2],0,t[0],-t[1],t[2],1);
+ let world=v.invert(),pos=new B.Vector3(),rot=new B.Quaternion(),sc=new B.Vector3();world.decompose(sc,rot,pos);
+ if(!was){cam.position.copyFrom(pos);cam.rotationQuaternion.copyFrom(rot)}else{cam.position.copyFrom(B.Vector3.Lerp(cam.position,pos,.65));cam.rotationQuaternion.copyFrom(B.Quaternion.Slerp(cam.rotationQuaternion,rot,.65))}
+ cam.freezeProjectionMatrix(B.Matrix.PerspectiveFovLH(2*Math.atan(h/(2*f)),w/h,cam.minZ,cam.maxZ));root.setEnabled(true);was=true;lastSeen=now;
+}
+function process(now){
+ if(!running)return;let video=$("video");
+ if(video.readyState>=2&&now-last>45&&video.currentTime!==frameId){last=now;frameId=video.currentTime;
+ if(video.videoWidth&&video.videoHeight){let k=Math.min(1,960/Math.max(video.videoWidth,video.videoHeight)),w=Math.round(video.videoWidth*k),h=Math.round(video.videoHeight*k);
+ if(w!==W||h!==H){W=w;H=h;sample.width=w;sample.height=h;$("debug").width=w;$("debug").height=h;fitStage()}
+ ctx.drawImage(video,0,0,W,H);let marks=detector.detect(ctx.getImageData(0,0,W,H));let f=Math.max(W,H)/(2*Math.tan(Number($("fov").value)*Math.PI/360)),p=pose(marks,W,H,f);dc.clearRect(0,0,W,H);
+ if(debug)for(let m of marks){dc.strokeStyle=markerMap.has(m.id)?"#68f5c9":"#fbb253";dc.lineWidth=3;dc.beginPath();m.corners.forEach((c,i)=>i?dc.lineTo(c.x,c.y):dc.moveTo(c.x,c.y));dc.closePath();dc.stroke();dc.fillStyle="#fff";dc.font="18px sans-serif";dc.fillText(m.id,m.corners[0].x,m.corners[0].y-4)}
+ if(p){setPose(p,W,H,f,now);$("tracking").textContent=p.count+" / 4 マーカー";$("stats").textContent="誤差 "+p.err.toFixed(1)+" px";$("msg").textContent="追跡中：スマホをゆっくり動かしてください。"}else if(now-lastSeen>160){root.setEnabled(false);was=false;$("tracking").textContent="マーカーを探しています";$("stats").textContent="—";$("msg").textContent="用紙の黒い四角を画面に入れてください。"}
+ }}
+}
+engine.runRenderLoop(()=>{if(running){process(performance.now());scene.render()}});
+async function start(){if(running||starting)return;if(!navigator.mediaDevices?.getUserMedia){$("msg").textContent="HTTPS または localhost で開いてください。";return}starting=true;$("start").disabled=true;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}}});let v=$("video");v.srcObject=stream;await v.play();running=true;lastSeen=0;frameId=-1;$("intro").hidden=true;$("stop").disabled=false;$("tracking").textContent="マーカーを探しています";$("msg").textContent="用紙の黒い四角を画面に入れてください。"}
+ catch(e){stream?.getTracks().forEach(t=>t.stop());stream=null;$("msg").textContent="カメラを開始できません: "+e.message}
+ finally{starting=false;$("start").disabled=false}}
+function stop(){running=false;stream?.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;root.setEnabled(false);was=false;scene.render();dc.clearRect(0,0,W,H);$("intro").hidden=false;$("stop").disabled=true;$("tracking").textContent="カメラ停止";$("stats").textContent="—"}
+$("start").onclick=start;$("stop").onclick=stop;$("toggle").onclick=()=>{debug=!debug;$("toggle").setAttribute("aria-pressed",debug);$("toggle").style.background=debug?"#286c69":"";if(!debug)dc.clearRect(0,0,W,H)};$("fov").oninput=()=>{$("fovVal").textContent=$("fov").value+"°";was=false};window.addEventListener("pagehide",stop);
+window.arTest={pose,board,detector,boardSVG,setPose,scene,cam,root,cube};
+</script></body></html>
