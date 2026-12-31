@@ -2690,8 +2690,8 @@ function createWarehouseShell(scene){
 
 
 
-    [5.5, 10.5, 15.5].forEach(x => {
-        const parkingLane = BABYLON.MeshBuilder.CreateBox("truckParkingLane", {width: 3.7, height: 0.025, depth: 14}, scene);
+    [5.5,10.5,15.5].flatMap(x=>[x-1.85,x+1.85]).forEach(x=>{
+        const parkingLane = BABYLON.MeshBuilder.CreateBox("truckParkingLane", {width: .095, height: 0.025, depth: 14}, scene);
         parkingLane.position.set(x, -0.88, -32);
         parkingLane.material = lineMat;
         parkingLane.isPickable = false;
@@ -4527,7 +4527,7 @@ function simRenderCompare(){
 function simSaveResult(){
  if(!SIM.plan||SIM.latest)return;
  const p=SIM.plan,c=p.config;let hash=2166136261;
- for(const ch of p.orders.map(o=>o.id+o.store+o.lines.map(l=>l.key+":"+l.qty).join(",")).join("|"))hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+ for(const ch of p.orders.map(o=>o.id+o.store+(o.tag||"")+o.lines.map(l=>l.key+":"+l.qty).join(",")).join("|"))hash=Math.imul(hash^ch.charCodeAt(0),16777619);
  const demand=(hash>>>0).toString(16).slice(0,6);
  const r={limit:c.limit,kg:c.kg,parcels:SIM.parcelCount,workers:c.workers,strategy:c.strategy==="near"?"近い棚":"棚ID順",flow:c.flow,layoutMode:({current:"現状",private:"専用品集約",frequency:"頻度集約"})[c.layoutMode]||"現状",orders:c.orders,seed:c.seed,layout:p.layout,demand,seconds:p.maxTick*SIM.dt,walk:p.walk,wait:p.wait,out:p.out,inc:p.inc,outUnits:p.outUnits,inUnits:p.inUnits};
  SIM.latest=r;SIM.results.push(r);if(SIM.results.length>30)SIM.results.shift();simRenderCompare();
@@ -4572,7 +4572,7 @@ function simDraw(t,force=false){
   actor.legs[0].rotation.x=swing;actor.legs[1].rotation.x=-swing;
   drawParcel(actor,st); bay52.carts[w].setEnabled(!st.hasCart);
   actor.tag.scaling.setAll(w===SIM.selected?1.6:1);
-  if(w===SIM.selected&&simEl("follow").value==="1"){const v=actor.root.position;appState.camera.setTarget(new BABYLON.Vector3(v.x,1,v.z));}
+  if(w===SIM.selected&&simEl("follow").value==="1"){const v=actor.root.position;appState.camera.target.set(v.x,1,v.z);}
  }
  draw52(p,raw); if(!force&&performance.now()-SIM.uiAt<200)return;
  SIM.uiAt=performance.now();
@@ -4619,10 +4619,10 @@ function simStart(){
    for(let w=0;w<config.workers;w++){
     SIM.agents.push(simCreateAgent(w));
    }
-   const inByWorker=Array(config.workers).fill(0);
+   const firstArrival52=Math.min(...p.orders.filter(o=>o.flow==="in").map(o=>minutes52(o.store))),inByWorker=Array(config.workers).fill(0);
    for(const o of p.orders.filter(o=>o.flow==="in")){
     const c=o.lines[0].carton,w=o.worker,base=p.grid.pt(p.grid.recv[w]),i=inByWorker[0]++;
-    c.readyTick=(p.orders.filter(v=>v.flow==="in").map(v=>minutes52(v.store)).reduce((a,b)=>Math.min(a,b))*(-1)+minutes52(o.store))*120;
+    c.readyTick=(minutes52(o.store)-firstArrival52)*120;
     c.receivingVisual=simBox("receiving",.47,.30,.36,13.96+(i%7)*.51,.18+Math.floor(i/70)*.30,-23.05+Math.floor(i/7)%10*.39,simMaterial("receiving","#b89864"));
    }
    simRenderOrders(p);SIM.active=true;SIM.paused=false;simStatus("実行中｜青：名古屋　橙：三河　緑：入荷検品");simDraw(0,true);simUpdateControls();
@@ -4738,7 +4738,7 @@ function setup51(){
   };
  }
  simEl("simWorkerRows").onclick=e=>{const btn=e.target.closest("button");if(btn)focusWorker(+btn.dataset.w);};
- simEl("follow").onchange=()=>{const c=appState.camera,v=simEl("follow").value;if(!v)overview();else if(v==="1"){c.beta=.61;c.radius=9;focusWorker(SIM.selected);}else{c.alpha=-Math.PI/2;c.beta=.57;c.radius=v==="pack"?9:v==="yard"?32:21;c.setTarget(new BABYLON.Vector3(v==="pack"?8:v==="yard"?15:9,.45,v==="pack"?-9:v==="yard"?-20:-25));}};
+ simEl("follow").onchange=()=>{const c=appState.camera,v=simEl("follow").value;if(!v)overview();else if(v==="1"){focusWorker(SIM.selected);c.beta=.61;c.radius=9;}else{c.setTarget(new BABYLON.Vector3(v==="pack"?8:v==="yard"?15:9,.45,v==="pack"?-9:v==="yard"?-20:-27));c.alpha=-Math.PI/2;c.beta=v==="pack"?.83:.52;c.radius=v==="pack"?8:v==="yard"?40:26;}};
  simEl("heat").onchange=()=>focusWorker(SIM.selected);
  scene.onPointerObservable.add(info=>{const id=info.pickInfo?.pickedMesh?.metadata?.worker;if(info.type===BABYLON.PointerEventTypes.POINTERPICK&&id!==undefined)focusWorker(id);});
 }
