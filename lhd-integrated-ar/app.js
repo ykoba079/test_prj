@@ -109,7 +109,7 @@ function sync(){
  g.mesh.setEnabled(on)
  }
  applyLayers();
- $('status').textContent=mode==='gallery'?'通路のみ表示中 ・ 外観で全体に戻る':states[1].show==='off'?'装置内部 ・ 推定モデル':selected?(solo?'選択した経路のみ表示':'朱色は手前、濃い赤は隠れた区間'):(innerWidth<751?'配管・配線をタップして選択':'配管・配線をクリックして経路を表示');
+
 }
 function screen(p){
  const v=V.Project(V.FromArray(p),B.Matrix.IdentityReadOnly,scene.getTransformMatrix(),new B.Viewport(0,0,canvas.clientWidth,canvas.clientHeight));return v
@@ -437,6 +437,7 @@ function pose(markers,w,h,f){
 }
 
 
+
 // AR uses the original metre-scale LHD scene; only the camera is transformed.
 let arActive=false,arTracked=false,arStarting=false,arStream=null,arLast=0,arFrame=-1,arSeen=0,arW=0,arH=0,arSmooth=null,savedStates=null,arPoseCache=null,arFrozen=false;
 const arCamera=new B.FreeCamera('Tabletop camera',V.Zero(),scene);
@@ -449,7 +450,27 @@ function arSetPose(p,w,h,f,fresh=true){
  const scale=250/Number($('arScale').value),{r1:a,r2:b,n,t}=p;
  const m=B.Matrix.FromValues(a[0],-a[1],-a[2],0,-n[0],n[1],n[2],0,b[0],-b[1],-b[2],0,t[0]*scale,-t[1]*scale,-t[2]*scale,1);
  const inv=m.clone().invert(),pos=new V(),rot=new B.Quaternion(),ss=new V();inv.decompose(ss,rot,pos);
- if(!arSmooth)arSmooth={pos,rot};else{arSmooth.pos.copyFrom(V.Lerp(arSmooth.pos,pos,.65));arSmooth.rot.copyFrom(B.Quaternion.Slerp(arSmooth.rot,rot,.65))}
+ // Time-based adaptive filter in physical metres and radians, not model units.
+ // A small deadband absorbs corner detection noise; larger movements follow faster.
+ const now=performance.now(),mode=$('arStability')?.value||'balanced',quality=p.count===1?1.4:1;
+ const conf=mode==='strong'?{dead:.0018,angle:.0035,slow:.65,fast:.09}:mode==='responsive'?{dead:.0005,angle:.001,slow:.16,fast:.045}:{dead:.0012,angle:.0025,slow:.42,fast:.065};
+ if(!arSmooth||!fresh||now-arSmooth.time>1500){arSmooth={pos,rot,time:now,count:p.count};}
+ else{
+  const dt=Math.min(.22,Math.max(.016,(now-arSmooth.time)/1000));
+  const d=V.Distance(pos,arSmooth.pos)/scale;
+  const angle=2*Math.acos(Math.min(1,Math.abs(B.Quaternion.Dot(arSmooth.rot,rot))));
+  const gain=(delta,dead,start,end)=>{
+   if(delta<=dead)return 0;
+   let k=Math.min(1,Math.max(0,(delta-start)/(end-start)));k=k*k*(3-2*k);
+   const tau=conf.slow+(conf.fast-conf.slow)*k;
+   return (1-Math.exp(-dt/tau))*(1-dead/delta);
+  };
+  let gp=gain(d,conf.dead*quality,.007,.045),gr=gain(angle,conf.angle*quality,.022,.14);
+  // A frame changing the marker subset is less trustworthy than a consistent sequence.
+  if(arSmooth.count!==p.count){gp=Math.min(gp,.32);gr=Math.min(gr,.32)}
+  arSmooth.pos.copyFrom(V.Lerp(arSmooth.pos,pos,gp));arSmooth.rot.copyFrom(B.Quaternion.Slerp(arSmooth.rot,rot,gr));
+  arSmooth.time=now;arSmooth.count=p.count;
+ }
  arCamera.position.copyFrom(arSmooth.pos);arView=B.Matrix.Compose(V.One(),arSmooth.rot,arSmooth.pos).invert();
  const cw=canvas.clientWidth,ch=canvas.clientHeight,cover=Math.max(cw/w,ch/h);
  arCamera.freezeProjectionMatrix(B.Matrix.PerspectiveFovRH(2*Math.atan(ch/(2*f*cover)),cw/ch,arCamera.minZ,arCamera.maxZ));
@@ -471,7 +492,7 @@ function arProcess(now){
  if(p){arSetPose(p,w,h,f);$('arStatus').textContent=p.count+'枚認識 · '+p.err.toFixed(1)+' px';}
  }
  }
- if(now-arSeen>350){arTracked=false;arSmooth=null;arFrozen=!!arPoseCache&&$('arHold').checked;$('arStatus').textContent=arFrozen?'追跡ロスト・位置固定':arPoseCache?'マーカーが見える位置へ':'マーカーを探しています';}
+ if(now-arSeen>350){arTracked=false;arFrozen=!!arPoseCache&&$('arHold').checked;$('arStatus').textContent=arFrozen?'追跡ロスト・位置固定':arPoseCache?'マーカーが見える位置へ':'マーカーを探しています';}
 }
 async function arStart(){
  if(arStarting||arActive)return;if(!navigator.mediaDevices?.getUserMedia){$('arStatus').textContent='HTTPSのページで開いてください';$('arPanel').hidden=false;return}
