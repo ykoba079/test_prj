@@ -416,17 +416,19 @@ canvas.onpointerup=e=>{
  pointers.delete(e.pointerId);if(pointers.size)prev=gesture()
 };
 canvas.onpointercancel=()=>{pointers.clear();moved=true};
-const SIZE=.036, board=[{id:10,x:-.065,y:-.095},{id:22,x:.065,y:-.095},{id:35,x:.065,y:.095},{id:48,x:-.065,y:.095}], markerMap=new Map(board.map(m=>[m.id,m]));
+const SIZE=.036, board=[{id:10,x:-.065,y:-.095,size:SIZE},{id:22,x:.065,y:-.095,size:SIZE},{id:35,x:.065,y:.095,size:SIZE},{id:48,x:-.065,y:.095,size:SIZE}];
+for(let row=0;row<5;row++)for(let col=0;col<5;col++)board.push({id:60+row*5+col,x:(col-2)*.03,y:(row-2)*.03,size:.018});
+const markerMap=new Map(board.map(m=>[m.id,m]));
 const dict=new AR.Dictionary("ARUCO_MIP_36h12"), detector=new AR.Detector({dictionaryName:"ARUCO_MIP_36h12",maxHammingDistance:2});
 const vec=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,n)=>a.map(v=>v*n),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),norm=a=>Math.hypot(...a),unit=a=>mul(a,1/norm(a)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 function solve(A,b){let n=b.length;A=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let k=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[k][i]))k=j;if(Math.abs(A[k][i])<1e-10)return null;[A[i],A[k]]=[A[k],A[i]];let d=A[i][i];for(let j=i;j<=n;j++)A[i][j]/=d;for(let k=0;k<n;k++)if(k!==i){let f=A[k][i];for(let j=i;j<=n;j++)A[k][j]-=f*A[i][j]}}return A.map(r=>r[n])}
 function pose(markers,w,h,f){
  let pts=[];let valid=markers.filter(m=>markerMap.has(m.id));
- for(const m of valid){let a=markerMap.get(m.id);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],i)=>{let c=m.corners[i];pts.push([(a.x+x*SIZE/2)*10,(a.y+y*SIZE/2)*10,(c.x-w/2)/f,(c.y-h/2)/f])})}
+ for(const m of valid){let a=markerMap.get(m.id);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([x,y],i)=>{let c=m.corners[i];pts.push([(a.x+x*a.size/2)*10,(a.y+y*a.size/2)*10,(c.x-w/2)/f,(c.y-h/2)/f])})}
  if(pts.length<4)return null;
  const fit=pts=>{let A=Array.from({length:8},()=>Array(8).fill(0)),b=Array(8).fill(0);for(let [X,Y,x,y] of pts){for(let [r,v] of [[[X,Y,1,0,0,0,-x*X,-x*Y],x],[[0,0,0,X,Y,1,-y*X,-y*Y],y]])for(let i=0;i<8;i++){b[i]+=r[i]*v;for(let j=0;j<8;j++)A[i][j]+=r[i]*r[j]}}
  let q=solve(A,b);if(!q)return null;let a=[q[0],q[3],q[6]],b2=[q[1],q[4],q[7]],s=2/(norm(a)+norm(b2));let r1=unit(a),r2=unit(vec(b2,mul(r1,dot(b2,r1)))),n=cross(r1,r2),t=mul([q[2],q[5],1],s*.1);
- if(![...r1,...r2,...n,...t].every(Number.isFinite)||t[2]<.045||t[2]>5)return null;
+ if(![...r1,...r2,...n,...t].every(Number.isFinite)||t[2]<.025||t[2]>5)return null;
  let err=Math.sqrt(pts.reduce((sum,[X,Y,x,y])=>{let p=r1.map((v,i)=>v*X*.1+r2[i]*Y*.1+t[i]);return sum+((p[0]/p[2]-x)**2+(p[1]/p[2]-y)**2)*f*f},0)/pts.length);
  return {r1,r2,n,t,err,count:pts.length/4}};
  let result=fit(pts);
@@ -434,23 +436,24 @@ function pose(markers,w,h,f){
  return result&&result.err<14?result:null;
 }
 
+
 // AR uses the original metre-scale LHD scene; only the camera is transformed.
-let arActive=false,arTracked=false,arStarting=false,arStream=null,arLast=0,arFrame=-1,arSeen=0,arW=0,arH=0,arSmooth=null,savedStates=null;
+let arActive=false,arTracked=false,arStarting=false,arStream=null,arLast=0,arFrame=-1,arSeen=0,arW=0,arH=0,arSmooth=null,savedStates=null,arPoseCache=null,arFrozen=false;
 const arCamera=new B.FreeCamera('Tabletop camera',V.Zero(),scene);
-arCamera.minZ=.06;arCamera.maxZ=1000;arCamera.inputs.clear();
+arCamera.minZ=.015;arCamera.maxZ=1000;arCamera.inputs.clear();
 let arView=B.Matrix.Identity();
 arCamera._getViewMatrix=()=>arView;
 const arSample=document.createElement('canvas'),arCtx=arSample.getContext('2d',{willReadFrequently:true});
 const arVideo=$('arVideo'),arDebug=$('arDebug'),arDC=arDebug.getContext('2d');
-function arSetPose(p,w,h,f){
- const scale=Number($('arScale').value),{r1:a,r2:b,n,t}=p;
+function arSetPose(p,w,h,f,fresh=true){
+ const scale=250/Number($('arScale').value),{r1:a,r2:b,n,t}=p;
  const m=B.Matrix.FromValues(a[0],-a[1],-a[2],0,-n[0],n[1],n[2],0,b[0],-b[1],-b[2],0,t[0]*scale,-t[1]*scale,-t[2]*scale,1);
  const inv=m.clone().invert(),pos=new V(),rot=new B.Quaternion(),ss=new V();inv.decompose(ss,rot,pos);
  if(!arSmooth)arSmooth={pos,rot};else{arSmooth.pos.copyFrom(V.Lerp(arSmooth.pos,pos,.65));arSmooth.rot.copyFrom(B.Quaternion.Slerp(arSmooth.rot,rot,.65))}
  arCamera.position.copyFrom(arSmooth.pos);arView=B.Matrix.Compose(V.One(),arSmooth.rot,arSmooth.pos).invert();
  const cw=canvas.clientWidth,ch=canvas.clientHeight,cover=Math.max(cw/w,ch/h);
  arCamera.freezeProjectionMatrix(B.Matrix.PerspectiveFovRH(2*Math.atan(ch/(2*f*cover)),cw/ch,arCamera.minZ,arCamera.maxZ));
- arCamera.getViewMatrix(true);arTracked=true;arSeen=performance.now();dirty=true;
+ arCamera.getViewMatrix(true);if(fresh){arPoseCache={p,w,h,f};arTracked=true;arFrozen=false;arSeen=performance.now()}dirty=true;
 }
 function arProcess(now){
  if(!arActive)return;
@@ -465,40 +468,42 @@ function arProcess(now){
  if(arDebug.width!==cw||arDebug.height!==ch){arDebug.width=cw;arDebug.height=ch}
  arDC.clearRect(0,0,cw,ch);
  if($('arBoxes').checked)for(const m of markers){arDC.strokeStyle=markerMap.has(m.id)?'#64efc6':'#ffbe61';arDC.lineWidth=2;arDC.beginPath();m.corners.forEach((c,i)=>{let x=c.x*cover+ox,y=c.y*cover+oy;i?arDC.lineTo(x,y):arDC.moveTo(x,y)});arDC.closePath();arDC.stroke()}
- if(p){arSetPose(p,w,h,f);$('arStatus').textContent=p.count+'/4 マーカー　'+p.err.toFixed(1)+' px';}
+ if(p){arSetPose(p,w,h,f);$('arStatus').textContent=p.count+'枚認識 · '+p.err.toFixed(1)+' px';}
  }
  }
- if(now-arSeen>200){arTracked=false;arSmooth=null;$('arStatus').textContent='マーカーを探しています';}
+ if(now-arSeen>350){arTracked=false;arSmooth=null;arFrozen=!!arPoseCache&&$('arHold').checked;$('arStatus').textContent=arFrozen?'追跡ロスト・位置固定':arPoseCache?'マーカーが見える位置へ':'マーカーを探しています';}
 }
 async function arStart(){
  if(arStarting||arActive)return;if(!navigator.mediaDevices?.getUserMedia){$('arStatus').textContent='HTTPSのページで開いてください';$('arPanel').hidden=false;return}
  arStarting=true;$('arBtn').disabled=true;
- try{arStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});arVideo.srcObject=arStream;await arVideo.play();savedStates=states.map(s=>({...s}));clearSelection();mode='photo';arActive=true;arTracked=false;arSeen=0;arFrame=-1;arSmooth=null;
- scene.activeCamera=arCamera;scene.clearColor=new B.Color4(0,0,0,0);preset('photo');states[0].show='off';checks();lastState='';document.body.classList.add('ar-active');$('arBtn').textContent='AR終了';$('arPanel').hidden=false;$('arStatus').textContent='マーカーを探しています';dirty=true;
+ try{arStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});arVideo.srcObject=arStream;await arVideo.play();savedStates=states.map(s=>({...s}));clearSelection();mode='photo';arActive=true;arTracked=false;arSeen=0;arFrame=-1;arSmooth=null;arPoseCache=null;arFrozen=false;$('arScale').value='1';
+ scene.activeCamera=arCamera;scene.clearColor=new B.Color4(0,0,0,0);for(const s of states)Object.assign(s,{show:'full',fade:false,cut:false});for(const k in layers)layers[k]=true;checks();lastState='';document.body.classList.add('ar-active');$('arBtn').textContent='AR終了';$('arPanel').hidden=false;$('arStatus').textContent='マーカーを探しています';dirty=true;
  }catch(e){arStream?.getTracks().forEach(t=>t.stop());arStream=null;$('arStatus').textContent='カメラを開始できません：'+e.message;$('arPanel').hidden=false}
  finally{arStarting=false;$('arBtn').disabled=false}
 }
 function arStop(){
- if(!arActive)return;arActive=false;arTracked=false;arStream?.getTracks().forEach(t=>t.stop());arStream=null;arVideo.srcObject=null;arSmooth=null;scene.activeCamera=cam;document.body.classList.remove('ar-active');$('arBtn').textContent='卓上AR';$('arPanel').hidden=true;
+ if(!arActive)return;arActive=false;arTracked=false;arFrozen=false;arPoseCache=null;arStream?.getTracks().forEach(t=>t.stop());arStream=null;arVideo.srcObject=null;arSmooth=null;scene.activeCamera=cam;document.body.classList.remove('ar-active');$('arBtn').textContent='卓上AR';$('arPanel').hidden=true;
  clearSelection();setPose('photo');if(savedStates){states.forEach((s,i)=>Object.assign(s,savedStates[i]));checks()}lastState='';dirty=true;
 }
 $('arBtn').onclick=()=>arActive?arStop():arStart();
 $('arSettings').onclick=()=>{$('arOptions').hidden=!$('arOptions').hidden};
 $('arClose').onclick=()=>{$('arOptions').hidden=true;if(!arActive)$('arPanel').hidden=true};
-$('arScale').onchange=$('arFov').oninput=()=>{arSmooth=null;arFrame=-1;$('arFovVal').textContent=$('arFov').value+'°'};
+$('arScale').onchange=$('arFov').oninput=()=>{arSmooth=null;arFrame=-1;$('arFovVal').textContent=$('arFov').value+'°';if(arActive&&arPoseCache){const {p,w,h,f}=arPoseCache;arSetPose(p,w,h,f,false)}};
+$('arHold').onchange=()=>{if(!arTracked){arFrozen=!!arPoseCache&&$('arHold').checked;dirty=true}};
 window.addEventListener('pagehide',()=>{if(arStream)arStream.getTracks().forEach(t=>t.stop())});
+
 
 
 list();checks();resize();setPose('photo');$('arBtn').disabled=false;
 let frames=0;
 engine.runRenderLoop(()=>{
- if(arActive){arProcess(performance.now());if(!arTracked){engine.clear(new B.Color4(0,0,0,0),true,true,true);$('a').hidden=$('b').hidden=true;return}}
+ if(arActive){arProcess(performance.now());if(!arTracked&&!arFrozen){engine.clear(new B.Color4(0,0,0,0),true,true,true);$('a').hidden=$('b').hidden=true;return}}
  if(arActive||dirty||plasma.isEnabled()||frames<5||!$('loading').hidden){
  sync();scene.render();labels();dirty=!scene.isReady()||stroke.some(m=>!m.isReady(true));frames++;
  if(frames>=1&&!$('loading').hidden&&scene.isReady())$('loading').hidden=true
  }
 });
-window.lhd={arStart,arStop,arSetPose,arCamera,pose,board,get arActive(){return arActive},get arTracked(){return arTracked},states,flow,plasma,playback,scene,cam,parts,routes,select,setPose,inspect,screen,focus,hit,get selected(){return selected?.id},get solo(){return solo}};
+window.lhd={arStart,arStop,arSetPose,arCamera,pose,board,get arActive(){return arActive},get arTracked(){return arTracked},get arFrozen(){return arFrozen},states,flow,plasma,playback,scene,cam,parts,routes,select,setPose,inspect,screen,focus,hit,get selected(){return selected?.id},get solo(){return solo}};
 }
 async function decodeAsset(id){const name=id==='seed'?'plasma-v4.bin':'lhd-device-v2.glb';const response=await fetch('../lhd-demo2026/'+name);if(!response.ok)throw Error('HTTP '+response.status);return new Uint8Array(await response.arrayBuffer())}
 start().catch(e=>{$('loading').textContent='3D表示を開始できません。WebGL が有効なブラウザで開いてください。 '+e.message;console.error(e)});
