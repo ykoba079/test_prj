@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no">
+<title>LHD ｜ 大型ヘリカル装置 · 統合ビューア v2.2 AR</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#17212b;color:#eef5f7;font:14px/1.55 "Yu Gothic UI","Meiryo",sans-serif;overflow:hidden;--a:#6ce1cf;--panel:rgba(18,29,39,.96);--line:#ffffff25}
+body,#wrap{height:100vh;height:100dvh}#wrap{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:64px 1fr 36px}
+button,input,select{font:inherit;color:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;padding:0 12px;border-radius:7px;cursor:pointer;min-height:36px;white-space:nowrap}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none}
+button:hover{background:#ffffff1c}button:focus-visible,a:focus-visible{outline:2px solid var(--a)}button.active{color:var(--a);background:#304c52}
+header,footer,.row,.bar,.brand,nav,.tools,.key{display:flex;align-items:center}header,footer{justify-content:space-between;padding:0 22px;background:#101a24}header{border-bottom:1px solid var(--line);position:relative}h1{font-size:17px;font-weight:600;margin:0;letter-spacing:.055em}.brand{gap:12px}.brand strong{font:700 22px Arial;letter-spacing:.08em}.brand svg{width:42px;height:40px;color:var(--a);stroke-width:1.55}
+.brand b{height:20px;width:1px;background:#ffffff40}nav{position:absolute;left:50%;transform:translateX(-50%);padding:3px;background:#202e3b;border-radius:9px;gap:2px}nav button{font-size:13px;padding:0 16px;min-height:32px;font-weight:600;color:#c0cdd4}nav button.active{background:#d7f6f0;color:#133b38}header .row{gap:6px}header .row button{font-size:13px;color:#c8d6dd}
+main{position:relative;min-width:0;min-height:0;overflow:hidden;background:#c8d1d5}canvas{display:block;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+.bar{position:absolute;top:18px;left:18px;gap:9px}.box,.panel,.tools,#selection,#tip{background:var(--panel);box-shadow:0 3px 16px #10172133;border:1px solid var(--line);border-radius:10px}.box{min-height:42px;font-weight:600}.box:hover,.box.active{background:#263b47}.box svg{color:var(--a)}.count{font:12px Consolas,monospace;color:#c1d2d9;background:#ffffff15;padding:4px 6px;border-radius:4px}
+.panel{display:flex;flex-direction:column;position:absolute;top:70px;left:18px;width:min(328px,calc(100% - 36px));max-height:calc(100% - 94px);padding:16px;z-index:5;overflow:auto}
+[hidden]{display:none!important}.row{gap:10px}.between{justify-content:space-between}.panel b{font-size:15px}.icon{width:36px;padding:0}.tools{position:absolute;top:18px;right:18px;flex-direction:column;padding:4px;gap:3px}.tools hr{width:70%;border:0;border-top:1px solid var(--line);margin:2px}
+#list{overflow:auto;min-height:74px;margin:0 -5px;scrollbar-color:#607884 transparent}#list button{width:100%;justify-content:flex-start;text-align:left;font-size:12px;white-space:normal;min-height:40px;padding:6px}code{white-space:nowrap;font:600 13px Consolas,monospace;color:var(--a)}code.wire{color:#9dbffb}input[type=search]{background:#ffffff0d;border:1px solid #64747e;border-radius:6px;padding:8px 11px;margin:12px 0 6px;width:100%}input::placeholder{color:#a2b1bc}input[type=checkbox]{accent-color:var(--a);width:16px;height:16px}label{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:39px}.split{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.filters{gap:2px;margin-bottom:8px}.filters button{font-size:13px;flex:1;padding:0 6px}
+#selection{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);padding:12px 15px;max-width:96%;width:max-content;display:flex;align-items:center;gap:20px;z-index:3}#selection .row{gap:6px}#selection button{font-size:13px}#selection code{color:#ff9574;margin-right:6px}.muted,small{font-size:12px;color:#b6c7d2}#selection small{display:block;margin-top:3px}#selection b{font-size:14px}#selection .row>button:not(.icon){border:1px solid var(--line)}
+.tag,#tip{position:absolute;pointer-events:none;font:600 12px Arial,sans-serif;transform:translate(-50%,-50%)}.tag{background:#9f281e;color:white;border:2px solid white;border-radius:50%;width:23px;text-align:center;line-height:19px;box-shadow:0 1px 5px #0005}#tip{transform:translate(0,0);padding:7px 11px;line-height:1.5;font-family:inherit}
+footer{font-size:12px;color:#c0cdd6;gap:12px}footer .row{gap:20px}.key{gap:7px}.key svg{width:15px}.dot{width:7px;height:7px;border-radius:50%;background:var(--a)}.note{color:#dec397}dialog{background:#142430;color:#f3f6f9;border-radius:14px;border:1px solid #56707d;width:min(510px,93%);max-height:85vh;padding:22px 26px;line-height:1.8}dialog::backdrop{background:#04142288}h2{margin:0;font-size:18px}dialog p{color:#cbdae3;font-size:14px}a{color:var(--a)}#loading{position:absolute;inset:0;background:#162432;display:grid;place-items:center;z-index:8}#loading div{max-width:80%;text-align:center}
+@media(max-width:940px){h1{font-size:15px}.brand b,.brand strong,.wide{display:none}nav button{padding:0 11px}header,footer{padding:0 12px}.brand{gap:6px}#selection{gap:8px}}
+@media(max-width:750px){#wrap{grid-template-rows:54px 1fr 32px}.brand svg{width:32px}.brand strong{display:block;font-size:16px}h1,header .row span,nav svg,footer .row,.narrow{display:none}header .row{gap:0}header .row button{padding:0;width:30px}nav button{padding:0 9px;font-size:12px}.bar,.panel{left:9px}.bar,.tools{top:9px}.tools{right:9px}.panel{top:60px;max-height:calc(100% - 70px)}.box{min-height:38px;padding:0 10px;font-size:12px}.tools .icon{min-height:32px;width:32px}footer{font-size:11px}#selection{flex-direction:column;bottom:8px;align-items:start;padding:10px 12px}#selection button{min-height:32px;padding:0 9px}#selection b{font-size:12px}#tip{display:none}}
+@media(max-width:420px){.brand strong{display:none}nav{left:46%}}
+
+#locations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+#locations button{background:#ffffff0c;font-size:13px;border:1px solid var(--line)}
+#locations button:hover{color:var(--a);background:#27404c}
+#layerPanel label{min-height:34px}
+#layerPanel{scrollbar-color:#61707a transparent}
+</style><style>[hidden]{display:none!important}
+#layerPanel{width:min(414px,calc(100% - 20px));padding:12px 15px;background:#11202bf7;display:block}
+#checks{display:block}
+.layerRow{display:grid;grid-template-columns:1fr 81px;align-items:center;border-top:1px solid #ffffff22;padding:7px 0 5px;font-size:13px}
+.layerRow span{font-weight:600}
+.layerRow label{font-size:12px;gap:4px;color:#c6d9e3;min-height:25px!important}
+.layerRow label:last-child{justify-self:end;white-space:nowrap;min-width:113px}
+.layerRow label:has(:disabled){opacity:.45}
+select{color:#edf6fb;background:#263c4b;border:1px solid #54707f;border-radius:6px;padding:5px;font:inherit}
+#densityBox{font-size:13px;padding:8px 0}
+#densityBox .muted{margin-top:6px}
+#warning{color:#ffaf62}
+.transport{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#11202bf2;border:1px solid #435462;border-radius:12px;padding:10px 14px;width:min(610px,97%);font-size:12px;font-variant-numeric:tabular-nums}
+.transport button{font-size:13px;padding:0 9px;white-space:nowrap}
+.switch{display:flex}
+.switch button[aria-pressed=true]{background:#225a65;color:#8df1e2}
+.track{flex:1;min-width:110px}.track div{display:flex;justify-content:space-between}.track input{width:100%;accent-color:#58cfbd}
+.flowing #selection{bottom:95px}
+@media(max-width:610px){.transport{flex-wrap:wrap;justify-content:space-between;gap:3px;bottom:6px;padding:5px 9px}.track{order:4;flex-basis:100%}.flowing #selection{bottom:108px}.layerRow{font-size:12px}#layerPanel{padding:8px 12px}}
+.flowing #layerPanel,.flowing #routePanel{max-height:calc(100% - 167px)}
+@media(max-width:610px){.flowing #layerPanel,.flowing #routePanel{max-height:calc(100% - 180px)}}
+@media(min-width:980px){#layerPanel{width:365px}.layerRow{padding:5px 0 3px}}
+</style><style>#arVideo,#arDebug{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.ar-active #arVideo,.ar-active #arDebug{display:block}.ar-active main{background:#000}.ar-active #canvas{position:absolute;inset:0;z-index:1}.ar-active #arDebug{z-index:2}
+.bar,.tools{z-index:4}.ar-active .tools,.ar-active [data-view=top],.ar-active [data-view=side],.ar-active #focus,.ar-active #locations,.ar-active .ar-hide{display:none}
+#arPanel{position:absolute;right:12px;top:70px;z-index:6;background:#12212de8;border:1px solid #557080;border-radius:9px;max-width:calc(100% - 24px);font-size:12px;padding:6px 8px}
+.arTop{display:flex;align-items:center;gap:6px;justify-content:space-between}.arTop button{padding:3px 7px;min-height:28px;background:#284854}
+#arOptions{margin-top:6px;border-top:1px solid #56636d;padding-top:5px}#arOptions input[type=range]{width:108px}#arOptions label{min-height:29px;font-size:12px}
+#arBtn{color:var(--a)}.ar-active #arBtn{background:#345d60}
+@media(max-width:750px){#arPanel{top:56px;right:9px;max-width:240px}.ar-active #layerPanel,.ar-active #routePanel{top:105px;max-height:calc(100% - 130px)}.ar-active.flowing #layerPanel,.ar-active.flowing #routePanel{max-height:calc(100% - 225px)}.ar-active #views{left:56%;}.ar-active #arOptions label{min-height:29px}.bar{gap:4px}.bar .box{padding:0 8px}}
+</style></head>
+<body><div id="wrap">
+<header>
+<div class="brand"><svg viewBox="0 0 48 44"><g transform="rotate(-28 24 22)"><ellipse cx="24" cy="22" rx="22" ry="12"/><ellipse cx="24" cy="22" rx="13" ry="5"/><ellipse cx="24" cy="22" rx="6" ry="19"/><ellipse cx="24" cy="22" rx="6" ry="19" transform="rotate(57 24 22)"/><ellipse cx="24" cy="22" rx="6" ry="19" transform="rotate(-57 24 22)"/></g></svg><strong>LHD</strong><b></b><h1>大型ヘリカル装置</h1></div>
+<nav id="views"><button class="active" data-view="photo" data-icon="cube">外観</button><button data-view="top" data-icon="top">真上</button><button data-view="side" data-icon="side">側面</button><button data-view="core" data-icon="core">内部</button></nav>
+<div class="row"><button id="about" data-icon="info" title="モデルについて"><span>モデルについて</span></button><button data-icon="full" id="full" title="全画面表示"></button></div>
+</header>
+<main><video id="arVideo" playsinline muted></video><canvas id="canvas" tabindex="0" aria-label="大型ヘリカル装置の3Dモデル"></canvas><canvas id="arDebug"></canvas>
+<div class="tag" id="a" hidden>A</div><div class="tag" id="b" hidden>B</div>
+<div class="bar"><button class="box" id="arBtn" disabled>卓上AR</button><button class="box" id="routes" data-icon="route">経路一覧 <span class="count" id="count"></span></button><button class="box" id="layers" data-icon="layers">表示設定</button></div>
+<div id="routePanel" class="panel" hidden><div class="row between"><b>配管・配線の経路</b><button class="icon close" data-icon="close" title="閉じる"></button></div>
+<input id="search" type="search" placeholder="番号・場所で検索" aria-label="番号・場所で検索">
+<div class="row filters" id="filters"><button data-filter="all" class="active">すべて</button><button data-filter="pipe">配管</button><button data-filter="wire">配線</button></div><div id="list"></div></div>
+<div id="layerPanel" class="panel" hidden><div class="row between"><b>表示設定</b><button class="icon close" data-icon="close" title="閉じる"></button></div><div id="checks"></div><div id="densityBox">ガウシアン数 <select id="density"><option value="100000">10万</option><option value="1000000">100万</option><option value="5000000">500万</option><option value="10000000">1000万</option></select><small id="warning" hidden>高負荷</small><div class="muted"><span id="drawn"></span>　<span id="rate"></span></div></div><div class="muted split ar-hide">近くで見る</div><div id="locations"><button data-detail="stairs">床からの階段</button><button data-detail="upper">上階の踊り場</button><button data-detail="corner">通路の曲がり角</button><button data-detail="cabinet">右奥の機器盤</button></div><button id="restore" class="split">すべて表示</button></div>
+<div class="tools"><button class="icon" id="home" data-icon="home" title="外観に戻す（H）"></button><hr><button class="icon" id="plus" data-icon="plus" title="拡大"></button><button class="icon" id="minus" data-icon="minus" title="縮小"></button><hr><button class="icon" id="pan" data-icon="pan" title="ドラッグを平行移動に切替"></button></div>
+<div id="arPanel" hidden><div class="arTop"><span id="arStatus" role="status"></span><button id="arSettings">AR設定</button></div><div id="arOptions" hidden><label>縮尺 <select id="arScale"><option value="75">1/75</option><option value="100">1/100</option><option value="150">1/150</option><option value="200">1/200</option><option value="250" selected>1/250</option></select></label><label>画角 <input id="arFov" type="range" min="40" max="85" value="58"><span id="arFovVal">58°</span></label><label><input id="arBoxes" type="checkbox">検出枠</label><a href="../babylon-tabletop-ar/" target="_blank" rel="noopener">マーカー用紙</a><button id="arClose">閉じる</button></div></div><div id="tip" hidden></div>
+<div id="selection" hidden><div><div><code id="sid"></code><b id="label"></b></div><small id="detail"></small></div><div class="row"><button id="focus" data-icon="focus">経路に寄る</button><button id="solo" data-icon="route">単独表示</button><button class="icon" id="clear" data-icon="close" title="選択解除"></button></div></div>
+<div id="loading"><div>大型ヘリカル装置の3Dモデルを準備しています…</div></div>
+
+  <section class="transport" aria-label="プラズマの再生" hidden>
+    <div class="switch" role="group" aria-label="流れの比較">
+      <button id="shear" aria-pressed="true">せん断流</button>
+      <button id="uniform" aria-pressed="false">等速</button>
+    </div>
+    <button id="play" type="button">一時停止</button>
+    <div class="track">
+      <div><output id="clock">0.00 / 10.00 s</output><span id="fps"></span></div>
+      <input id="seek" aria-label="再生位置（秒）" type="range" min="0" max="10" step="0.01" value="0">
+    </div>
+    <select id="speed" aria-label="再生速度">
+      <option value="0.25">0.25 倍</option>
+      <option value="0.5">0.5 倍</option>
+      <option value="1" selected>1 倍</option>
+      <option value="2">2 倍</option>
+    </select>
+  </section>
+  </main>
+<footer><div class="key"><i class="dot"></i><span id="status">配管・配線をクリックして経路を表示</span></div><div class="row"><span class="key" data-icon="mouse">ドラッグで回転</span><span>右ドラッグで移動</span><span class="wide">ホイールで拡大縮小</span></div><span class="note">推定モデル<span class="narrow"> ・ 実配管図ではありません</span></span></footer>
+</div>
+<dialog id="info"><div class="row between"><h2>大型ヘリカル装置（LHD） v2.2 AR</h2><button class="icon" data-icon="close" title="閉じる" onclick="this.closest('dialog').close()"></button></div>
+<p>本体室の写真と断面図、核融合科学研究所の公開資料を参考に作成した外観の推定モデルです。本体外径 13.5 m、高さ 9.1 m、大半径 3.9 m を寸法の目安にしています。</p>
+<p>周辺機器の形状・配置と配管・配線の全経路は作図上の仮定です。P は配管、C はケーブルを示します。番号、接続先、長さはモデル内の情報です。特定年度の設備構成や実際の接続を示すものではなく、施工・保守には使用できません。内部構造とプラズマの動きは模式表現です。上下の境界は装置中心の高さ、切り欠きは初期視点側に固定しています。選択した経路は全長を表示します。</p>
+<p>経路一覧に登録した配管やケーブルを選ぶと、両端に A・B を表示します。隠れた区間は濃い赤、手前は明るい朱色で示します。Esc で解除、H で初期表示に戻ります。タッチ操作は一本指で回転、二本指で移動・拡大縮小です。</p>
+<b>参考資料</b><br>
+<a href="https://www-lhd.nifs.ac.jp/pub/LHD_Project.html" target="_blank" rel="noopener">核融合科学研究所 ｜ LHDの概要・主要諸元</a><br>
+<a href="https://www-lhd.nifs.ac.jp/pub/pdf/LHD_Guide/heating_devices/NBI.pdf#page=2" target="_blank" rel="noopener">LHD Guide ｜ 中性粒子入射装置の配置図（図1）</a><br>
+<a href="https://www.nifs.ac.jp/j_plan/070119_04.pdf#page=5" target="_blank" rel="noopener">核融合科学研究所 ｜ 実験設備の全景（5ページ）</a></dialog>
+<script src="../lhd-demo2026/vendor/babylon.js"></script><script src="../lhd-demo2026/vendor/babylonjs.loaders.min.js"></script><script src="../babylon-tabletop-ar/cv.js"></script><script src="../babylon-tabletop-ar/aruco.js"></script><script src="ao.js"></script><script src="model.js"></script><script src="flow.js"></script><script src="app.js"></script></body></html>
+
