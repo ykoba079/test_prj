@@ -31,14 +31,14 @@ if(!B){loading.textContent='Babylon.jsを読み込めませんでした。ネッ
 const engine=new B.Engine(canvas,true,{stencil:true, preserveDrawingBuffer:true}), scene=new B.Scene(engine);
 const V=(x=0,y=0,z=0)=>new B.Vector3(x,y,z), C=h=>B.Color3.FromHexString(h), TAU=Math.PI*2, mix=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const rng=(()=>{let v=439211;return()=>{v=(Math.imul(v,1664525)+1013904223)>>>0;return v/4294967296}})();
-scene.clearColor=new B.Color4(.92,.81,.65,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.023;scene.fogColor=C('#e8d4b0');
-scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.exposure=1.18;scene.imageProcessingConfiguration.contrast=1.07;
-const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.32,12.8,V(0,1.7,.65),scene);
+scene.clearColor=new B.Color4(.92,.81,.65,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.011;scene.fogColor=C('#e8d4b0');
+scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.exposure=1.02;scene.imageProcessingConfiguration.contrast=1.07;
+const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.42,12.8,V(0,1.7,.65),scene);
 camera.fov=.60;camera.lowerRadiusLimit=9;camera.upperRadiusLimit=48;camera.lowerBetaLimit=.85;camera.upperBetaLimit=1.45;
 camera.attachControl(canvas,true);camera.panningSensibility=0;camera.wheelDeltaPercentage=.018;
-function fit(){engine.resize();const a=engine.getRenderWidth()/engine.getRenderHeight();camera.radius=Math.max(12.8,12.7/a);camera.target.set(0,1.93,.6)}fit();window.addEventListener('resize',fit);
-const hemi=new B.HemisphericLight('ambient',V(.2,1,.3),scene);hemi.intensity=.95;hemi.groundColor=C('#bb9d79');
-const sun=new B.DirectionalLight('sun',V(-.65,-1,.55),scene);sun.position=V(6,10,-8);sun.intensity=2.2;sun.diffuse=C('#fff0ce');
+function fit(){engine.resize();const a=engine.getRenderWidth()/engine.getRenderHeight();camera.radius=Math.max(12.8,12.7/a);camera.target.set(0,2.00,.6)}fit();window.addEventListener('resize',fit);
+const hemi=new B.HemisphericLight('ambient',V(.2,1,.3),scene);hemi.intensity=.83;hemi.groundColor=C('#bb9d79');
+const sun=new B.DirectionalLight('sun',V(-.65,-1,.55),scene);sun.position=V(6,10,-8);sun.intensity=1.67;sun.diffuse=C('#fff0ce');
 const sh=new B.ShadowGenerator(1024,sun);sh.useBlurExponentialShadowMap=true;sh.blurKernel=20;sh.darkness=.25;
 function mat(n,c,spec=.05,emit=null){const m=new B.StandardMaterial(n,scene);m.diffuseColor=C(c);m.specularColor=new B.Color3(spec,spec,spec);m.specularPower=40;if(emit)m.emissiveColor=C(emit);return m}
 const mats={red:mat('lacquer','#a63328',.24),redDark:mat('lacquer shade','#642921'),gold:mat('gold leaf','#e3ad45',.7),goldLight:mat('gold trim','#ffdf8b',.6),wood:mat('wood','#8f5934'),rope:mat('rope','#d2a763'),ground:mat('ground','#caba8c'),stone:mat('stone','#9d9c86'),leaf:mat('pine needles','#2e6350'),leaf2:mat('pine needles light','#487d5c'),skin:mat('sheep face','#e9dfca'),ear:mat('ear','#bc927b'),hoof:mat('hoof','#514b46'),eye:mat('eye','#29231e',.5),nose:mat('nose','#92706b'),wool:[]};
@@ -53,15 +53,73 @@ function torus(n,p,diam,th,m,parent=null){return put(B.MeshBuilder.CreateTorus(n
 let havok=false;const fallback=[], physicsObjects=[];
 try{if(typeof HavokPhysics==='function'){const hk=await HavokPhysics();scene.enablePhysics(V(0,-9.81,0),new B.HavokPlugin(true,hk));havok=true}}catch(e){console.warn('Havok unavailable; using lightweight physics',e)}
 $('#status').textContent=havok?'Havok':'簡易物理';
-const ground=put(B.MeshBuilder.CreateGround('courtyard',{width:70,height:70},scene),V(),mats.ground,null,false);ground.receiveShadows=true;
+const ground=put(B.MeshBuilder.CreateGround('courtyard',{width:70,height:70},scene),V(),mats.ground,null,false);ground.receiveShadows=true;ground.material=mat("sand","#ab8058");
 if(havok){const floor=box('invisible floor',V(0,-.12,0),V(60,.24,60),mats.ground,null,false);floor.isVisible=false;new B.PhysicsAggregate(floor,B.PhysicsShapeType.BOX,{mass:0,friction:.8,restitution:.25},scene)}
 // A sand-colored shrine garden, sunrise, groves, and a vermilion hanging rack.
-const path=box('stone approach',V(0,.014,1.7),V(8,.027,12),mat('warm stone','#d5c8a8'),null,false);path.receiveShadows=true;
+const path=box('stone approach',V(0,.014,1.7),V(8,.027,12),mat('warm stone','#bc9975'),null,false);path.receiveShadows=true;
 for(let i=0;i<9;i++)box('paving seam',V(0,.031,-3.8+i*1.25),V(8,.006,.018),mats.stone,null,false);
-const sunrise=ell('rising sun',V(0,2.7,19),V(4.6,4.6,.13),mat('sun','#ffcc7a',0,'#ffad54'),null,32,false);
-const hills=[[-13,16,11,4],[-4,20,15,6],[10,19,14,4.8],[19,20,13,6]];
-for(const [x,z,w,h] of hills)ell('distant hill',V(x,-.7,z),V(w,h,7),mat('hill'+x,'#9caa91'),null,16,false);
-for(let k=0;k<14;k++){const side=k%2?1:-1,x=side*(6+rng()*7),z=5+rng()*11,h=2+rng()*3;cyl('tree trunk',V(x,h*.4,z),.22,h*.8,mats.wood);for(let i=0;i<3;i++)ell('tree crown',V(x+(rng()-.5)*.9,h*.6+i*.35,z),V(2.4-i*.35,1.5,2.1-i*.3),i%2?mats.leaf2:mats.leaf,null,10)}
+// A painted panorama in world coordinates, with a seeded woodblock grain.
+const artRandom=(()=>{let n=127;return()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)})();
+function painting(name,w,h,paint){
+ const t=new B.DynamicTexture(name,{width:w,height:h},scene,true);
+ paint(t.getContext(),w,h);t.update();t.anisotropicFilteringLevel=4;return t
+}
+function grad(c,y,h,...colors){let g=c.createLinearGradient(0,y,0,y+h);colors.forEach((k,i)=>g.addColorStop(i/(colors.length-1),k));return g}
+function dot(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+function plum(c,x,y,r,col){
+ c.save();c.translate(x,y);c.rotate(x);
+ for(let i=0;i<5;i++){c.rotate(TAU/5);dot(c,0,-r*.55,r*.45,col)}
+ dot(c,0,0,.22*r,'#ffd279');for(let i=0;i<8;i++){c.rotate(TAU/8);dot(c,0,.36*r,.054*r,'#ffe799')}c.restore();
+}
+const sky=painting('初富士',4096,1280,(c,w,h)=>{
+ c.translate(w/2,h);c.scale(1,-1);
+ c.fillStyle=grad(c,0,920,'#ffb467','#ffdf9e','#fff1cc','#ffefd2','#86bac8');c.fillRect(-2048,0,w,h);
+ let glow=c.createRadialGradient(-392,193,98,-392,193,460);
+ glow.addColorStop(0,'#fff8ba');glow.addColorStop(1,'#ffd77c00');dot(c,-392,193,460,glow);
+ dot(c,-392,193,99,'#fff3be');dot(c,-392,193,94,grad(c,90,210,'#ff992c','#e32a16'));
+ function mist(x,y,l,d,col){
+  c.fillStyle=col;c.beginPath();c.roundRect(x,y,l,d,d/2);c.fill()
+ }
+ for(let i=0;i<94;i++)mist(artRandom()*3600-1800,90+artRandom()*605,40+artRandom()*280,2+artRandom()*7,'#fff8d580');
+ for(let i=0;i<2;i++){
+ c.beginPath();c.moveTo(-2048,0);
+ for(let x=-2048;x<=2048;x+=8)c.lineTo(x,94+40*i+32*Math.sin(x*.014+i*2)+20*Math.cos(x*.035)+artRandom()*11);
+ c.lineTo(2048,0);c.fillStyle=i?'#ca9c88':'#efa672';c.fill()}
+ c.save();c.translate(259,0);
+ const ridge=x=>310*Math.pow(Math.max(0,1-Math.max(0,Math.abs(x)-44)/810),1.63);
+ c.beginPath();for(let x=-860;x<=860;x+=4)c.lineTo(x,ridge(x)+artRandom()*5);
+ c.closePath();c.fillStyle=grad(c,0,318,'#c7ac9b','#597d9a','#173f70');c.fill();c.clip();
+ for(let i=0;i<105;i++){
+ let x=artRandom()*1400-700;c.beginPath();c.moveTo(x,0);c.lineTo(x*.12,318);c.lineTo(x+artRandom()*88,0);c.fillStyle=x<0?'#ffc19339':'#08285335';c.fill()}
+ c.beginPath();c.moveTo(-400,340);
+ for(let x=-400;x<=400;x+=6)c.lineTo(x,241-60*Math.abs(x)/400+19*Math.sin(x*.079)+artRandom()*39-(artRandom()<.16?52:0));
+ c.lineTo(400,340);c.fillStyle=grad(c,150,190,'#83a6c4','#f1e9e0','#fffef3');c.fill();
+ for(let i=0;i<32;i++){let x=artRandom()*430-215;c.fillStyle=x<0?'#ffc797b0':'#49739880';c.beginPath();c.moveTo(x,172);c.lineTo(x*.3,291+artRandom()*22);c.lineTo(x+25,135);c.fill()}
+ c.restore();
+ for(let i=0;i<48;i++)mist(artRandom()*2300-1270,60+artRandom()*93,50+artRandom()*290,2+artRandom()*9,'#fff5cfaa');
+ for(let k=0;k<3;k++){c.beginPath();c.moveTo(-2048,0);
+ for(let x=-2048;x<=2048;x+=5)c.lineTo(x,64-k*24+Math.min(1,Math.abs(x)/850)*55+Math.sin(x*.012+2*k)*29+artRandom()*11);
+ c.lineTo(2048,0);c.fillStyle=['#749294','#41696b','#18484a'][k];c.fill()}
+ for(let i=0;i<70000;i++){c.fillStyle=i%2?'#ffeebd36':'#8a472611';c.fillRect(artRandom()*4096-2048,artRandom()*900,artRandom()*4,1.7)}
+ for(const side of [-1,1]){
+ c.save();c.scale(side,1);
+ for(let j=0;j<3;j++){
+ let x=1360,y=400+j*145;
+ for(let k=0;k<13;k++){
+ let dx=x-53,dy=y+artRandom()*48-27;
+ c.lineCap='round';c.lineWidth=29-2.2*k;c.strokeStyle='#54312a';c.beginPath();c.moveTo(x,y);c.lineTo(dx,dy);c.stroke();
+ for(let n=0;n<2;n++){
+ let tx=dx-35-artRandom()*96,ty=dy+(n?-1:1)*(28+artRandom()*76);
+ c.lineWidth=4;c.beginPath();c.moveTo(dx,dy);c.lineTo(tx,ty);c.stroke();
+ plum(c,tx,ty,10+artRandom()*22,artRandom()<.5?'#bb1e2a':'#fff6de');
+ dot(c,(dx+tx)/2,(dy+ty)/2,8,'#df5050')
+ }
+ x=dx;y=dy
+ }}
+ c.restore()}
+});
+const backdrop=mat('初日の出','#000000',0,'#000000');backdrop.emissiveTexture=sky;backdrop.disableLighting=true;backdrop.fogEnabled=false;
+put(B.MeshBuilder.CreatePlane('富士山',{width:40.96,height:12.8},scene),V(0,6.39,12),backdrop,null,false);
 const rackZ=-.65, topY=3.95;
 for(const x of [-3.68,3.68]){box('rack base',V(x,.13,rackZ),V(.62,.26,.62),mats.stone);box('pillar',V(x,1.99,rackZ),V(.24,3.75,.25),mats.red);box('pillar foot',V(x,.44,rackZ),V(.33,.18,.34),mats.gold)}
 box('crossbar',V(0,topY+ .1,rackZ),V(8.04,.23,.32),mats.red);box('crossbar gold',V(0,topY+.245,rackZ),V(8.13,.07,.40),mats.gold);box('lower trim',V(0,topY-.09,rackZ),V(7.5,.065,.28),mats.redDark);
@@ -2249,24 +2307,56 @@ const fortunes=[{rank:'大吉',message:'大きな福が\n舞い込む一年に',
 function shuffled(){const a=fortunes.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const radius=.64, ballY=1.18, len=topY-ballY, ballZ=rackZ, balls=[], order=shuffled();
 const labelMat=new B.StandardMaterial('福 lettering',scene), labelTex=new B.DynamicTexture('福 lettering texture',{width:256,height:256},scene,true);let lc=labelTex.getContext();lc.clearRect(0,0,256,256);lc.fillStyle='#a53326';lc.beginPath();lc.arc(128,128,112,0,TAU);lc.fill();lc.strokeStyle='#ffe7a4';lc.lineWidth=7;lc.stroke();lc.font='bold 170px serif';lc.textAlign='center';lc.textBaseline='middle';lc.fillStyle='#fff3cf';lc.fillText('福',128,137);labelTex.update();labelTex.hasAlpha=true;labelMat.diffuseTexture=labelTex;labelMat.useAlphaFromDiffuseTexture=true;labelMat.emissiveColor=C('#473322');labelMat.backFaceCulling=false;labelMat.specularColor=B.Color3.Black();
+const palette=[['#640417','#d92214'],['#a84406','#ffc337'],['#032531','#007363']];
+const lacquers=palette.map(([shade,light],i)=>{
+ const m=mat('蒔絵'+i,'#ffffff',.27);m.specularPower=92;
+ m.diffuseTexture=painting('青海波',1024,512,(c,w,h)=>{
+ c.fillStyle=grad(c,0,h,shade,light,shade);c.fillRect(0,0,w,h);
+ for(let y=0;y<h+44;y+=32)for(let x=(y%64?-64:0);x<=w;x+=128){
+ for(let r=63;r>0;r-=14){c.beginPath();c.arc(x,y,r,Math.PI,TAU);c.strokeStyle=i===1?'#fff6acb0':'#ffce6380';c.lineWidth=3;c.stroke()}}
+ for(let y of [152,360])for(let x=0;x<=w;x+=128)plum(c,x,y,22,i===1?'#bc2817':'#ffe8a7');
+ for(let y of [89,101,411,423]){c.fillStyle='#ffdc72';c.fillRect(0,y,w,5)}
+ });return m
+});
+const braid=mat('紅紐','#9e0610',.16),gilt=mat('金具','#ffbc36',.6,'#392403');
+function decorate(root,i){
+ const accent=i===0?gilt:braid;
+ for(let d of [-1,1]){
+ torus('金糸',V(0,d*.043,0),1.28,.017,gilt,root);
+ const pts=[];for(let k=0;k<=36;k++){
+ const a=TAU*k/36;pts.push(V(d*.158*(1-Math.cos(a)),.671+.063*(1-Math.cos(a))+.083*Math.sin(a),-.096+.03*Math.cos(a)))}
+ put(B.MeshBuilder.CreateTube('水引',{path:pts,radius:.021,tessellation:7},scene),V(),accent,root,false);
+ rod('結び紐',V(0,.68,-.09),V(d*.185,.51,-.381),.029,accent,root)
+ }
+ cyl('口金',V(0,.623,0),.325,.073,gilt,root,.219);
+ ell('結び目',V(0,.684,-.135),V(.133,.116,.11),gilt,root);
+ cyl('房金具',V(0,-.649,0),.146,.118,gilt,root);
+ cyl('房',V(0,-.808,0),.136,.24,braid,root,.064);
+ torus('房飾り',V(0,-.724,0),.089,.026,gilt,root)
+}
+for(let side of [-1,1]){
+ for(let y of [.62,3.56,3.68])box('飾金具',V(side*3.68,y,rackZ),V(.28,.047,.29),gilt,null,false);
+ for(let y of [.17,.22,.37])torus('しめ縄',V(4.45*side,y,-.15),.73,.039,gilt,null,false)
+}
+
 const highlight=mat('selected','#fff2ad',.5,'#f9aa30');
 for(let i=0;i<3;i++){const x=(i-1)*2.36,pivot=new B.TransformNode('suspension '+i,scene);pivot.position=V(x,topY,rackZ);const rope=rod('hanging cord',V(0,0,0),V(0,-len+radius,0),.045,mats.rope,pivot);
 const root=new B.TransformNode('ball '+i,scene);root.parent=pivot;root.position=V(0,-len,0);
-const sphere=ell('福玉 '+i,V(),V(radius*2,radius*2,radius*2),mats.gold,root,40);sphere.isPickable=true;sphere.metadata={ball:i};
+const sphere=ell('福玉 '+i,V(),V(radius*2,radius*2,radius*2),lacquers[i],root,48);sphere.isPickable=true;sphere.metadata={ball:i};
 const band1=torus('embossed horizontal trim',V(),radius*2.006,.038,mats.goldLight,root);const band2=torus('embossed vertical trim',V(),radius*2.006,.038,mats.goldLight,root);band2.rotation.z=Math.PI/2;
-const emblem=put(B.MeshBuilder.CreatePlane('福 emblem',{size:.77},scene),V(0,0,-radius-.013),labelMat,root,false);emblem.isPickable=true;emblem.metadata={ball:i};
+const emblem=put(B.MeshBuilder.CreatePlane('福 emblem',{size:.77},scene),V(0,0,-radius-.013),labelMat,root,false);decorate(root,i);emblem.isPickable=true;emblem.metadata={ball:i};
 cyl('finial',V(0,radius,.0),.16,.15,mats.goldLight,root);const halo=torus('selection halo',V(),radius*2.17,.045,highlight,root);halo.rotation.x=Math.PI/2;halo.setEnabled(false);
 balls.push({x,pivot,root,rope,sphere,halo,fortune:order[i],angle:0,vel:0,broken:false});}
 // Generate irregular curved spherical shell fragments, with a red inner surface.
 const shardMat=new B.StandardMaterial('two tone shell',scene);shardMat.diffuseColor=B.Color3.White();shardMat.specularColor=new B.Color3(.42,.33,.18);shardMat.backFaceCulling=false;
 function shellPieces(center,dir){
- const bands=3,sectors=6,grid=[];for(let i=0;i<=bands;i++){grid[i]=[];for(let j=0;j<sectors;j++)grid[i][j]=[Math.PI*i/bands+(i===0||i===bands?0:(rng()-.5)*.27),TAU*j/sectors+(i===0||i===bands?0:(rng()-.5)*.29)]}
+ const enamel=C(palette[balls.indexOf(selected)][1]);const bands=3,sectors=6,grid=[];for(let i=0;i<=bands;i++){grid[i]=[];for(let j=0;j<sectors;j++)grid[i][j]=[Math.PI*i/bands+(i===0||i===bands?0:(rng()-.5)*.27),TAU*j/sectors+(i===0||i===bands?0:(rng()-.5)*.29)]}
  const point=(p,r)=>V(r*Math.sin(p[0])*Math.cos(p[1]),r*Math.cos(p[0]),r*Math.sin(p[0])*Math.sin(p[1]));
  for(let i=0;i<bands;i++)for(let j=0;j<sectors;j++){
   let a=grid[i][j],b=grid[i][(j+1)%sectors],c=grid[i+1][j],d=grid[i+1][(j+1)%sectors];let interp=(a,b,t)=>mix(a,b,t);const unwrap=(p,ref)=>[p[0],p[1]+(p[1]<ref[1]-Math.PI?TAU:0)];b=unwrap(b,a);d=unwrap(d,c);if(j===sectors-1){b[1]=a[1]+TAU/sectors;d[1]=c[1]+TAU/sectors}
   const outer=[],inner=[],n=4;for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){let u=x/n,v=y/n;const p=[interp(interp(a[0],b[0],u),interp(c[0],d[0],u),v),interp(interp(a[1],b[1],u),interp(c[1],d[1],u),v)];outer.push(point(p,radius));inner.push(point(p,radius-.075))}
   const mid=outer.reduce((s,v)=>s.addInPlace(v),V()).scale(1/outer.length),pos=[],indices=[],colors=[],norm=[],count=outer.length;
-  for(const arr of [outer,inner])for(const p of arr){const q=p.subtract(mid);pos.push(q.x,q.y,q.z);colors.push(...(arr===outer?[.91,.63,.22,1]:[.53,.065,.045,1]))}
+  for(const arr of [outer,inner])for(const p of arr){const q=p.subtract(mid);pos.push(q.x,q.y,q.z);colors.push(...(arr===outer?[enamel.r,enamel.g,enamel.b,1]:[.53,.065,.045,1]))}
   function tri(q,r,s){indices.push(q,r,s)}for(let y=0;y<n;y++)for(let x=0;x<n;x++){const k=y*(n+1)+x,l=k+n+1;tri(k,l,k+1);tri(k+1,l,l+1);tri(k+count,k+1+count,l+count);tri(k+1+count,l+1+count,l+count)}
   const edge=(a,b)=>{tri(a,b,a+count);tri(b,b+count,a+count)};for(let k=0;k<n;k++){edge(k,k+1);edge(n*(n+1)+k,n*(n+1)+k+1);edge(k*(n+1),(k+1)*(n+1));edge(k*(n+1)+n,(k+1)*(n+1)+n)}
   B.VertexData.ComputeNormals(pos,indices,norm);const g=new B.Mesh('curved shell shard',scene),v=new B.VertexData();v.positions=pos;v.indices=indices;v.normals=norm;v.colors=colors;v.applyToMesh(g);put(g,center.add(mid),shardMat);g.rotationQuaternion=B.Quaternion.Identity();
