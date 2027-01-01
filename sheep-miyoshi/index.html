@@ -36,7 +36,7 @@ scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessing
 const camera=new B.ArcRotateCamera('camera',-Math.PI/2,1.42,12.8,V(0,1.7,.65),scene);
 camera.fov=.60;camera.lowerRadiusLimit=9;camera.upperRadiusLimit=48;camera.lowerBetaLimit=.85;camera.upperBetaLimit=1.45;
 camera.attachControl(canvas,true);camera.panningSensibility=0;camera.wheelDeltaPercentage=.018;
-function fit(){engine.resize();const a=engine.getRenderWidth()/engine.getRenderHeight();camera.radius=Math.max(12.8,12.7/a);camera.target.set(0,2.00,.6)}fit();window.addEventListener('resize',fit);
+function fit(){engine.resize();const a=engine.getRenderWidth()/engine.getRenderHeight();camera.fov=2*Math.atan(Math.tan(.30)*clamp(1/a,1,2.28));camera.radius=Math.max(12.8,12.7/a*Math.tan(.30)/Math.tan(camera.fov/2));camera.target.set(0,2.00,.6);camera.beta=1.42}fit();window.addEventListener('resize',fit);
 const hemi=new B.HemisphericLight('ambient',V(.2,1,.3),scene);hemi.intensity=.83;hemi.groundColor=C('#bb9d79');
 const sun=new B.DirectionalLight('sun',V(-.65,-1,.55),scene);sun.position=V(6,10,-8);sun.intensity=1.67;sun.diffuse=C('#fff0ce');
 const sh=new B.ShadowGenerator(1024,sun);sh.useBlurExponentialShadowMap=true;sh.blurKernel=20;sh.darkness=.25;
@@ -117,10 +117,8 @@ const sky=painting('初富士',4096,1280,(c,w,h)=>{
  c.restore()}
 });
 const backdrop=mat('初日の出','#000000',0,'#000000');backdrop.emissiveTexture=sky;backdrop.disableLighting=true;backdrop.fogEnabled=false;
-put(B.MeshBuilder.CreatePlane('富士山',{width:40.96,height:12.8},scene),V(0,6.39,12),backdrop,null,false);
+sky.vScale=2;sky.wrapV=B.Texture.CLAMP_ADDRESSMODE;put(B.MeshBuilder.CreatePlane('富士山',{width:40.96,height:25.6,subdivisions:1},scene),V(0,12.79,12),backdrop,null,false);
 const rackZ=-.65, topY=3.95;
-for(const x of [-3.68,3.68]){box('rack base',V(x,.13,rackZ),V(.62,.26,.62),mats.stone);box('pillar',V(x,1.99,rackZ),V(.24,3.75,.25),mats.red);box('pillar foot',V(x,.44,rackZ),V(.33,.18,.34),mats.gold)}
-box('crossbar',V(0,topY+ .1,rackZ),V(8.04,.23,.32),mats.red);box('crossbar gold',V(0,topY+.245,rackZ),V(8.13,.07,.40),mats.gold);box('lower trim',V(0,topY-.09,rackZ),V(7.5,.065,.28),mats.redDark);
 const R=artRandom, silk=mat('白絹','#fff7d8'), scarlet=mat('南天','#be0812'), straw=mat('稲藁','#bb7430'), amber=mat('稲穂','#e2a94c'), black=mat('漆','#251b20'), pine=mat('松葉','#06402a'), jade=mat('若松','#428039'), bamboo=mat('竹','#638a26'), plumRed=mat('紅梅','#db2443'), pink=mat('淡紅','#ffb3af'), rock=mat('御影石','#706a62'), fire=mat('灯','#ffbd4b',0,'#ffac42');
 const batches=new Map(), hanging=[],streamers=[];
 function sprig(m,x,y,z,w,h,d,rx=0,ry=0,rz=0,type='sphere'){
@@ -176,24 +174,51 @@ for(const side of [-1,1]){
  for(let i=-7;i<=7;i++){let a=i*.135;sprig(i%2?amber:scarlet,x+.143*Math.sin(a),1.02+.143*Math.cos(a),z-.43,.056,.295,.028,0,0,-a,'box')}
  flowers(x,1.04,z-.46,.075,silk)
 }
-const cordRoot=new B.TransformNode('注連縄',scene);cordRoot.position.set(0,3.89,-.84);
-const sag=x=>-.244*(1-x*x/13.54);
-for(let i=0;i<3;i++)tube(Array.from({length:530},(_,k)=>{
- const x=(k/529-.5)*7.36,a=x*24+i*TAU/3;return V(x,sag(x)+.042*Math.sin(a),.042*Math.cos(a))
-}),.047,i===0?straw:amber,cordRoot);
-for(let x of [-2.94,-1.37,-.69,.69,1.37,2.94]){
- let f=new B.TransformNode('紙垂',scene);f.parent=cordRoot;f.scaling.y=.69;f.position.set(x,sag(x),0);streamers.push(f);
- for(let j=0;j<4;j++){let o=box('紙',V(j*.027,-.096-j*.083,-.01*j),V(.111,.123,.012),silk,f,false);o.rotation.z=-.38}
+// A freestanding hinoki festival stall with a pleated celebratory valance.
+const wood=mat('檜','#ffffff',.09);
+wood.diffuseTexture=painting('柾目',128,512,(c,w,h)=>{
+ c.fillStyle='#cb914d';c.fillRect(0,0,w,h);
+ for(let i=0;i<120;i++){const x=R()*w;c.beginPath();
+ for(let y=0;y<=h;y+=12)c.lineTo(x+Math.sin(y*.027+x)*1.4,y);
+ c.strokeStyle=i%3?'#fff3ac54':'#8a421947';c.stroke()}
+});
+const ruby=mat('紅絹','#bd1024',.19),ivory=mat('白絹の幕','#ffedc7',.08),foil=mat('金箔','#ffb12c',.39,'#48270a');
+const cordRoot=new B.TransformNode('祝い幕',scene);cordRoot.position.set(0,4.13,-.84);
+box('幕受け',V(0,4.03,rackZ),V(7.37,.105,.16),wood);
+for(let side of [-1,1]){
+ const x=side*3.70;
+ box('檜の脚',V(x,2.07,rackZ),V(.175,4.06,.18),wood);
+ box('台座',V(x,.1,rackZ),V(.51,.17,.86),wood);
+ for(let d of [-1,1])rod('支え',V(x,.15,rackZ+d*.35),V(x,.76,rackZ),.09,wood);
+ for(let h of [.27,.75,3.64,3.98])box('真鍮',V(x,h,rackZ),V(.213,.062,.208),foil);
+ ell('擬宝珠',V(x,4.16,rackZ),V(.21,.24,.21),foil);
+ for(let j=0;j<2;j++){
+ let strip=box('飾り紐',V(x+(j?1:-1)*.064,3.28,-.81),V(.087,.85,.025),j?ruby:ivory);
+ strip.rotation.z=j?.13:-.13;
+ }
+}
+for(let j=0;j<3;j++){
+ const section=(u,v)=>V((j+u-1.5)*2.46,-v*(.29+.206*Math.sin(Math.PI*u)),.054*Math.cos(12*TAU*u)-.048*v);
+ for(let k=0;k<12;k++){
+ const paths=[0,.5,1].map(v=>Array.from({length:7},(_,i)=>section((k+i/6)/12,v)));
+ put(B.MeshBuilder.CreateRibbon('紅白幕',{pathArray:paths,sideOrientation:B.Mesh.DOUBLESIDE},scene),V(),k%2?ivory:ruby,cordRoot,false)
+ }
+ tube(Array.from({length:97},(_,i)=>section(i/96,1)),.019,foil,cordRoot)
+}
+tube([V(-3.72,0,-.076),V(3.72,0,-.076)],.023,foil,cordRoot);
+for(const x of [-3.69,-1.23,1.23,3.69]){
+ const fan=new B.TransformNode('末広',scene);fan.parent=cordRoot;fan.position.set(x,-.35,-.125);
+ streamers.push(fan);
+ for(let i=-6;i<=6;i++){
+  const a=i*.175;
+  let f=box('扇面',V(.18*Math.sin(a),.18*Math.cos(a),.004*(i%2)),V(.066,.257,.018),i%2?foil:amber,fan,false);
+  f.rotation.z=-a;
+  rod('扇骨',V(),V(.299*Math.sin(a),.299*Math.cos(a),-.02),.011,ruby,fan)
+ }
+ ell('要',V(0,0,-.03),V(.114,.114,.064),ruby,fan)
 }
 for(let side of [-1,1]){
- const x=3.68*side;
- box('根巻',V(x,.46,rackZ),V(.31,.42,.3),black);
- for(let y of [.37,.51,3.62])sprig(amber,x,y,-.81,.072,.072,.049);
- for(let k=0;k<2;k++){
- const pts=Array.from({length:45},(_,i)=>V(side*(3.2+i*.025),4.17+.15*(i/44)**3+.075*k,rackZ));
- tube(pts,.084,k?black:mats.red)
- }
- const lx=side*3.27;
+ const lx=side*3.29;
  rod('吊金具',V(lx,3.89,-.65),V(lx,3.44,-.65),.029,black);
  ell('提灯',V(lx,3.18,-.65),V(.425,.567,.425),scarlet);
  for(let i=-5;i<=5;i++)torus('竹骨',V(lx,3.18+i*.044,-.65),.423*Math.sqrt(1-(i*.154)**2),.012,mats.redDark,null,false);
@@ -241,7 +266,7 @@ for(let i=0;i<152;i++)sprig(i%3?pink:plumRed,(R()-.5)*8,.047,R()*9-4,.087,.016,.
 // The muzzle reaches forward and slightly left in the grazing pose.
 for(const side of [-1,1]){
  for(let i=0;i<38;i++){
-  const x=side*(1.56+R()*.52),z=5.15+side*.74+(R()-.5)*1.36;
+  const x=side*(3.27+R()*.39),z=7.10+side*.08+(R()-.5)*1.04;
   sprig(pine,x,.067,z,.39,.133,.34);
   for(let k=0;k<10;k++)sprig(k%3?jade:bamboo,x+R()*.19-.09,.143,z+R()*.22-.11,.039,.16+R()*.18,.032,R()-.5,R()*TAU,R()-.5,'needle');
  }
@@ -254,20 +279,9 @@ for(let i=0;i<19;i++)hanging.push(ell('花吹雪',V(),V(.085,.018,.052),i%3?pink
 function gardenStep(dt,t,age){
  const wave=Math.exp(-age*3.2)*Math.sin(age*19);
  cordRoot.rotation.x=.19*wave;
- streamers.forEach((q,i)=>{q.rotation.x=.15*Math.sin(t*2.1+i)+wave*.6;q.rotation.z=.13*Math.cos(1.6*t+i*.45)+wave*.22});
+ streamers.forEach((q,i)=>{q.rotation.x=.05*Math.sin(t*2.1+i)+wave*.6;q.rotation.z=.047*Math.cos(1.6*t+i*.45)+wave*.22});
  hanging.forEach((o,i)=>{o.position.set(5*Math.sin(22*i)+.51*Math.sin(t*1.3+i),5.4-((t*(.32+i*.017)+i*1.17)%5.5),3*Math.cos(i*73));o.rotation.set(t*2+i,t*1.3,i+t)})
 }
-// Thin lacquer grain and a small torii at the edge of the grove.
-const timber=mat('朱塗り','#ffffff',.14);
-timber.diffuseTexture=painting('木目',256,512,(c,w,h)=>{
- c.fillStyle='#aa2412';c.fillRect(0,0,w,h);
- for(let i=0;i<122;i++){
- const x=R()*w;c.beginPath();for(let y=0;y<=512;y+=8)c.lineTo(x+4*Math.sin(y*.028+x*.018)+R(),y);
- c.strokeStyle=i%3?'#ff944c35':'#42100a55';c.lineWidth=R()*2;c.stroke()
- }});
-scene.meshes.filter(o=>o.name==='pillar').forEach(o=>o.material=timber);
-for(let side of [-1,1])cyl('鳥居',V(10.8+side*1.13,1.62,10),.235,3.24,timber);
-for(let [y,w,m] of [[2.53,3.25,timber],[3.14,3.56,timber],[3.3,3.87,black]])box('笠木',V(10.8,y,10),V(w,.173,.32),m);
 const dust=Array.from({length:18},()=>{let o=ell('足元',V(),V(.04,.04,.04),silk,null,4,false);o.setEnabled(false);return o});
 function footDust(t){
  const running=phase==='run'||task?.kind==='lap'&&ram.motion.state.speed>.7,landing=phase==='celebrate'&&balls.every(b=>b.broken)&&(clock>1&&clock<1.24||clock>2.09&&clock<2.33);
@@ -2059,8 +2073,8 @@ function makeMotion(route) {
     const share = [0.2, 0.19, 0.16, 0.13, 0.11, 0.1, 0.11], stretch = 1 + 0.39 * gz + 0.05 * r;
     // 草食み：S 字の首をほどいて、7 つとも斜め下へ向ける（grazeDown = 首の下向き角）
     const turnTo = (i) => Math.atan2(NK[i + 1][1] - NK[i][1], NK[i + 1][2] - NK[i][2]) + st.grazeDown + 0.05 * (i - 3);
-    // 蹄の間を避けて道端の草へ。頭を下げるにつれて首の付け根を左へ傾ける。
-    const browse = -0.48 * ease(0.32, 0.97, gz);
+    // 前脚の先へ首を伸ばし、横への傾きは小さくする。
+    const browse = -0.07 * ease(0.32, 0.97, gz);
     let R = mat.mul(mat.about(NK[0], AZ, browse), chest), pos = mat.at(chest, NK[0]);
     for (let i = 0; i < 7; i++) {
       const J = NK[i], N = NK[i + 1], d = unit([0, N[1] - J[1], N[2] - J[2]]);
@@ -2075,7 +2089,7 @@ function makeMotion(route) {
       pos = mat.at(m, N);
     }
     // ---- 頭・下あご・耳・まぶた・目 ----
-    const H7 = NK[7], hp = .69*(st.ram||0) -0.72 * bend * (1 - 0.35 * r) - nod * 0.4 + (1.16 - turnTo(6)) * gz + 0.03 * Math.sin(t * 0.63) * idle, hy = lookY * 0.55 - yawB * 0.8 + sweep * 0.5, hr = (st.tilt||0)+0.05 * Math.sin(t * 0.37) * idle + 0.12 * gz * Math.sin(t * 0.9) - (roll + lean) * 0.7;
+    const H7 = NK[7], hp = .69*(st.ram||0) -0.72 * bend * (1 - 0.35 * r) - nod * 0.4 + (.90 - turnTo(6)) * gz + 0.03 * Math.sin(t * 0.63) * idle, hy = lookY * 0.55 - yawB * 0.8 + sweep * 0.5, hr = (st.tilt||0)+0.05 * Math.sin(t * 0.37) * idle + 0.12 * gz * Math.sin(t * 0.9) - (roll + lean) * 0.7;
     const hl = mat.mul(mat.about([0, 0, 0], AZ, hr), mat.mul(mat.about([0, 0, 0], AX, hp), mat.about([0, 0, 0], AY, hy))), hrot = R.slice(); hrot[12] = hrot[13] = hrot[14] = 0;
     const HM = mat.mul(hl, hrot);
     for (let v = 0; v < 3; v++) HM[12 + v] = pos[v] - (H7[0] * HM[v] + H7[1] * HM[4 + v] + H7[2] * HM[8 + v]);
@@ -2118,7 +2132,7 @@ function makeMotion(route) {
   {
     st.graze = 1;
     let lo = 0.2, hi = 1.5;
-    for (let i = 0; i < 24; i++) { st.grazeDown = (lo + hi) / 2; pose(g0); if (mat.at(M[BONE.head], lips)[1] > 0.032) lo = st.grazeDown; else hi = st.grazeDown; }
+    for (let i = 0; i < 24; i++) { st.grazeDown = (lo + hi) / 2; pose(g0); if (mat.at(M[BONE.head], lips)[1] > 0.069) lo = st.grazeDown; else hi = st.grazeDown; }
     st.graze = 0;
   }
   pose(g0);
@@ -2502,13 +2516,8 @@ function decorate(root,i){
  cyl('房',V(0,-.808,0),.136,.24,braid,root,.064);
  torus('房飾り',V(0,-.724,0),.089,.026,gilt,root)
 }
-for(let side of [-1,1]){
- for(let y of [.62,3.56,3.68])box('飾金具',V(side*3.68,y,rackZ),V(.28,.047,.29),gilt,null,false);
- 
-}
-
 const highlight=mat('selected','#fff2ad',.5,'#f9aa30');
-for(let i=0;i<3;i++){const x=(i-1)*2.36,pivot=new B.TransformNode('suspension '+i,scene);pivot.position=V(x,topY,rackZ);const rope=rod('hanging cord',V(0,0,0),V(0,-len+radius,0),.028,silk,pivot);
+for(let i=0;i<3;i++){const x=(i-1)*2.68,pivot=new B.TransformNode('suspension '+i,scene);pivot.position=V(x,topY,rackZ);const rope=rod('hanging cord',V(0,0,0),V(0,-len+radius,0),.028,silk,pivot);
 twine(pivot,len-radius);const root=new B.TransformNode('ball '+i,scene);root.parent=pivot;root.position=V(0,-len,0);
 const sphere=ell('福玉 '+i,V(),V(radius*2,radius*2,radius*2),lacquers[i],root,48);sphere.isPickable=true;sphere.metadata={ball:i};
 const band1=torus('embossed horizontal trim',V(),radius*2.006,.038,mats.goldLight,root);const band2=torus('embossed vertical trim',V(),radius*2.006,.038,mats.goldLight,root);band2.rotation.z=Math.PI/2;
@@ -2547,7 +2556,7 @@ function stroll(done){
  const [x]=here(),s=lastSide?-lastSide:x<0?1:-1;
  lastSide=s;
  if(done||Math.random()<.34)plan.push({kind:'walk',x:-s*1.2,z:4.6+Math.random()*1.5,pace:.63},{kind:'watch',time:1.6});
- plan.push({kind:'walk',x:.71*s,z:5.15,pace:.46},{kind:'eat',side:s,time:3.5+Math.random()*1.5},
+ plan.push({kind:'walk',x:1.69*s,z:7.39,pace:.46},{kind:'eat',side:s,time:3.5+Math.random()*1.5},
  {kind:'walk',x:-.9*s,z:4.35+Math.random(),pace:.54},{kind:'watch',time:2+3*Math.random()});
  if(done)plan.push({kind:'lap'});
 }
@@ -2569,7 +2578,7 @@ function wander(dt){
   drive(dt,.25*Math.sin(q.t*1.8)*p,0,.04*p,.2*p*Math.sin(q.t*2.2));
   if(q.t>=q.time)task=null;
  }else if(q.kind==='eat'){
-  const goal=-q.side*Math.PI/2;
+  const goal=-q.side*(Math.PI/2-.17);
   if(Math.abs(angleDiff(goal-yaw))>.05)q.t=0;
   drive(dt,goal,0,0,0,q.t>.18&&q.t<q.time);
   if(q.t>q.time+.77)task=null;
