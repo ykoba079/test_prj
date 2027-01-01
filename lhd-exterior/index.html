@@ -31,7 +31,7 @@ footer{font-size:12px;color:#c0cdd6;gap:12px}footer .row{gap:20px}.key{gap:7px}.
 <header>
 <div class="brand"><svg viewBox="0 0 48 44"><g transform="rotate(-28 24 22)"><ellipse cx="24" cy="22" rx="22" ry="12"/><ellipse cx="24" cy="22" rx="13" ry="5"/><ellipse cx="24" cy="22" rx="6" ry="19"/><ellipse cx="24" cy="22" rx="6" ry="19" transform="rotate(57 24 22)"/><ellipse cx="24" cy="22" rx="6" ry="19" transform="rotate(-57 24 22)"/></g></svg><strong>LHD</strong><b></b><h1>大型ヘリカル装置</h1></div>
 <nav id="views"><button class="active" data-view="photo" data-icon="cube">外観</button><button data-view="top" data-icon="top">真上</button><button data-view="side" data-icon="side">側面</button><button data-view="core" data-icon="core">内部</button></nav>
-<div class="row"><button id="about" data-icon="info" title="モデルについて"><span>モデルについて</span></button><button data-icon="full" id="full" title="全画面表示"></button></div>
+<div class="row"><button data-icon="full" id="full" title="全画面表示"></button></div>
 </header>
 <main><canvas id="canvas" tabindex="0" aria-label="大型ヘリカル装置の3Dモデル"></canvas>
 <div class="tag" id="a" hidden>A</div><div class="tag" id="b" hidden>B</div>
@@ -47,14 +47,7 @@ footer{font-size:12px;color:#c0cdd6;gap:12px}footer .row{gap:20px}.key{gap:7px}.
 </main>
 <footer><div class="key"><i class="dot"></i><span id="status">配管・配線をクリックして経路を表示</span></div><div class="row"><span class="key" data-icon="mouse">ドラッグで回転</span><span>右ドラッグで移動</span><span class="wide">ホイールで拡大縮小</span></div><span class="note">推定モデル<span class="narrow"> ・ 実配管図ではありません</span></span></footer>
 </div>
-<dialog id="info"><div class="row between"><h2>大型ヘリカル装置（LHD） v1.1</h2><button class="icon" data-icon="close" title="閉じる" onclick="this.closest('dialog').close()"></button></div>
-<p>本体室の写真と断面図、核融合科学研究所の公開資料を参考に作成した外観の推定モデルです。本体外径 13.5 m、高さ 9.1 m、大半径 3.9 m を寸法の目安にしています。</p>
-<p>周辺機器の形状・配置と配管・配線の全経路は作図上の仮定です。P は配管、C はケーブルを示します。番号、接続先、長さはモデル内の情報です。特定年度の設備構成や実際の接続を示すものではなく、施工・保守には使用できません。内部はコイルとプラズマの形を示した模式図です。</p>
-<p>経路一覧に登録した配管やケーブルを選ぶと、両端に A・B を表示します。隠れた区間は濃い赤、手前は明るい朱色で示します。Esc で解除、H で初期表示に戻ります。タッチ操作は一本指で回転、二本指で移動・拡大縮小です。</p>
-<b>参考資料</b><br>
-<a href="https://www-lhd.nifs.ac.jp/pub/LHD_Project.html" target="_blank" rel="noopener">核融合科学研究所 ｜ LHDの概要・主要諸元</a><br>
-<a href="https://www-lhd.nifs.ac.jp/pub/pdf/LHD_Guide/heating_devices/NBI.pdf#page=2" target="_blank" rel="noopener">LHD Guide ｜ 中性粒子入射装置の配置図（図1）</a><br>
-<a href="https://www.nifs.ac.jp/j_plan/070119_04.pdf#page=5" target="_blank" rel="noopener">核融合科学研究所 ｜ 実験設備の全景（5ページ）</a></dialog>
+
 <script src="../lhd-demo2026/vendor/babylon.js"></script><script>
 // LHD exterior study · units in metres · Y up, +Z toward the photo viewpoint.
 // All routes and terminal identifiers are illustrative.
@@ -953,12 +946,12 @@ function checks(){
 function all(){for(let k in layers)layers[k]=true;checks();dirty=true}
 $('restore').onclick=()=>{if(mode==='gallery')mode='detail';all()};
 $('home').onclick=()=>{all();clearSelection();setPose('photo');if(pan)$('pan').click()};
-$('about').onclick=()=>$('info').showModal();$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $('pan').onclick=()=>{pan=!pan;$('pan').classList.toggle('active',pan)};
 const zoom=f=>{radius=Math.min(115,Math.max(.72,radius*f));dirty=true};
 $('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);
 window.addEventListener('keydown',e=>{
- if($('info').open)return;
+
  if(e.key==='Escape'){hidePanels();clearSelection()}
  if(e.target.tagName==='INPUT')return;
  if(e.key.toLowerCase()==='h')$('home').click();
