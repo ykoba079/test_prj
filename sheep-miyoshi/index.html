@@ -56,8 +56,6 @@ $('#status').textContent=havok?'Havok':'簡易物理';
 const ground=put(B.MeshBuilder.CreateGround('courtyard',{width:70,height:70},scene),V(),mats.ground,null,false);ground.receiveShadows=true;ground.material=mat("sand","#ab8058");
 if(havok){const floor=box('invisible floor',V(0,-.12,0),V(60,.24,60),mats.ground,null,false);floor.isVisible=false;new B.PhysicsAggregate(floor,B.PhysicsShapeType.BOX,{mass:0,friction:.8,restitution:.25},scene)}
 // A sand-colored shrine garden, sunrise, groves, and a vermilion hanging rack.
-const path=box('stone approach',V(0,.014,1.7),V(8,.027,12),mat('warm stone','#bc9975'),null,false);path.receiveShadows=true;
-for(let i=0;i<9;i++)box('paving seam',V(0,.031,-3.8+i*1.25),V(8,.006,.018),mats.stone,null,false);
 // A painted panorama in world coordinates, with a seeded woodblock grain.
 const artRandom=(()=>{let n=127;return()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296)})();
 function painting(name,w,h,paint){
@@ -123,8 +121,157 @@ put(B.MeshBuilder.CreatePlane('富士山',{width:40.96,height:12.8},scene),V(0,6
 const rackZ=-.65, topY=3.95;
 for(const x of [-3.68,3.68]){box('rack base',V(x,.13,rackZ),V(.62,.26,.62),mats.stone);box('pillar',V(x,1.99,rackZ),V(.24,3.75,.25),mats.red);box('pillar foot',V(x,.44,rackZ),V(.33,.18,.34),mats.gold)}
 box('crossbar',V(0,topY+ .1,rackZ),V(8.04,.23,.32),mats.red);box('crossbar gold',V(0,topY+.245,rackZ),V(8.13,.07,.40),mats.gold);box('lower trim',V(0,topY-.09,rackZ),V(7.5,.065,.28),mats.redDark);
-// Kadomatsu.
-for(const x of [-4.45,4.45]){const z=-.15;cyl('kadomatsu base',V(x,.27,z),.72,.54,mats.wood);for(let i=0;i<3;i++){const dx=(i-1)*.17,h=.85+(i===1?.37:0);cyl('bamboo',V(x+dx,.49+h/2,z+(i===1?.12:0)),.17,h,mats.leaf2);cyl('bamboo rim',V(x+dx,.49+h,z+(i===1?.12:0)),.19,.035,mats.goldLight)}for(let i=0;i<7;i++){const a=i*TAU/7,leaf=ell('pine',V(x+Math.cos(a)*.27,.68,z+Math.sin(a)*.27),V(.48,.22,.28),mats.leaf);leaf.rotation.y=a}torus('red ribbon',V(x,.46,z),.71,.075,mats.red)}
+const R=artRandom, silk=mat('白絹','#fff7d8'), scarlet=mat('南天','#be0812'), straw=mat('稲藁','#bb7430'), amber=mat('稲穂','#e2a94c'), black=mat('漆','#251b20'), pine=mat('松葉','#06402a'), jade=mat('若松','#428039'), bamboo=mat('竹','#638a26'), plumRed=mat('紅梅','#db2443'), pink=mat('淡紅','#ffb3af'), rock=mat('御影石','#706a62'), fire=mat('灯','#ffbd4b',0,'#ffac42');
+const batches=new Map(), hanging=[],streamers=[];
+function sprig(m,x,y,z,w,h,d,rx=0,ry=0,rz=0,type='sphere'){
+ let k=m.name+type;if(!batches.has(k))batches.set(k,{m,type,data:[]});
+ B.Matrix.Compose(V(w,h,d),B.Quaternion.RotationYawPitchRoll(ry,rx,rz),V(x,y,z)).copyToArray(batches.get(k).data,batches.get(k).data.length);
+}
+function tube(path,r,m,parent=null){
+ return put(B.MeshBuilder.CreateTube('組紐',{path,radius:r,tessellation:7},scene),V(),m,parent,false)
+}
+function twine(parent,l){
+ for(let side of [-1,1])tube(Array.from({length:128},(_,i)=>V(.014*side*Math.cos(i*.71),-l*i/127,.014*side*Math.sin(i*.71))),.014,side<0?silk:scarlet,parent)
+}
+function cluster(x,y,z,r,n){
+ for(let i=0;i<n;i++){
+ const a=R()*TAU,b=R()*1.4,l=r*(.56+.48*R());
+ sprig(i%3?pine:jade,x+Math.sin(a)*Math.sin(b)*l*.47,y+Math.cos(b)*l*.48,z+Math.cos(a)*Math.sin(b)*l*.47,l*.077,l,l*.062,b,a,0,'needle')
+ }}
+function flowers(x,y,z,r,m){
+ for(let i=0;i<5;i++){let a=i*TAU/5;sprig(m,x+r*.53*Math.sin(a),y+r*.53*Math.cos(a),z,r*.91,r*.91,r*.41)}
+ sprig(amber,x,y,z-.026,r*.62,r*.62,.04)
+}
+function cutBamboo(x,h,z){
+ const p=[],ix=[],n=32;
+ for(let k=0;k<4;k++)for(let j=0;j<n;j++){
+  const a=j*TAU/n,r=[.119,.119,.092,.092][k],dz=Math.sin(a)*r;
+  p.push(r*Math.cos(a),k===0?.58:h+dz*1.53-(k===3?.35:0),dz)
+ }
+ for(let i=0;i<3;i++){
+ const geo=new B.VertexData(),ids=[],norm=[];
+ for(let j=0;j<n;j++){let a=i*n+j,b=i*n+(j+1)%n;ids.push(a,b,a+n,b,b+n,a+n)}
+ B.VertexData.ComputeNormals(p,ids,norm);geo.positions=p;geo.normals=norm;geo.indices=ids;
+ const o=new B.Mesh('削ぎ竹',scene);geo.applyToMesh(o);let m=[bamboo,amber,pine][i];m.backFaceCulling=false;put(o,V(x,0,z),m,null,false)
+ }
+ for(let y=h-.35;y>.81;y-=.41)torus('節',V(x,y,z),.238,.018,jade,null,false)
+}
+for(const side of [-1,1]){
+ const x=side*4.38,z=-.02;
+ cyl('菰巻き',V(x,.34,z),.8,.68,straw);
+ for(let i=0;i<84;i++){let a=i*TAU/84;sprig(i%3?amber:straw,x+.403*Math.cos(a),.345,z+.403*Math.sin(a),.033,.66+R()*.05,.032,0,a,0,'box')}
+ for(let y of [.11,.155,.20,.51,.555,.60])torus('縄',V(x,y,z),.83,.036,y>.48?scarlet:black,null,false);
+ cutBamboo(x,2.18,z+.11);cutBamboo(x-side*.214,1.84,z-.026);cutBamboo(x+side*.214,1.56,z-.026);
+ for(let i=0;i<24;i++){let a=TAU*i/24;cluster(x+.364*Math.cos(a),.63+R()*.3,z+.34*Math.sin(a),.32+R()*.3,46)}
+ for(let i=0;i<4;i++){
+ let q=x+side*(i%2?1:-1)*.29;
+ rod('梅枝',V(x,.66,z),V(q,1.45+i*.12,z+.18),.024,mats.wood);
+ for(let j=0;j<4;j++)flowers(q+R()*.18-.09,1.18+i*.12+j*.08,z+.09,.055+R()*.033,j%2?silk:plumRed)
+ }
+ for(let i=0;i<38;i++){let a=i*2.4;sprig(scarlet,x+.32*Math.sin(a),.86+.23*R(),z-.39+.066*Math.cos(a),.076,.08,.076)}
+ for(let j of [-1,1])for(let i=0;i<22;i++){
+ let a=i*2.4,r=.008*i;
+ sprig(i<14?(j===1?pink:silk):jade,x+j*.206+r*Math.cos(a),.79+r*.54+r*Math.sin(a)*.68,z-.43+r*Math.sin(a)*.65,.114,.052,.149,.64,a)
+ }
+ for(let i=-7;i<=7;i++){let a=i*.135;sprig(i%2?amber:scarlet,x+.143*Math.sin(a),1.02+.143*Math.cos(a),z-.43,.056,.295,.028,0,0,-a,'box')}
+ flowers(x,1.04,z-.46,.075,silk)
+}
+const cordRoot=new B.TransformNode('注連縄',scene);cordRoot.position.set(0,3.89,-.84);
+const sag=x=>-.244*(1-x*x/13.54);
+for(let i=0;i<3;i++)tube(Array.from({length:530},(_,k)=>{
+ const x=(k/529-.5)*7.36,a=x*24+i*TAU/3;return V(x,sag(x)+.042*Math.sin(a),.042*Math.cos(a))
+}),.047,i===0?straw:amber,cordRoot);
+for(let x of [-2.94,-1.37,-.69,.69,1.37,2.94]){
+ let f=new B.TransformNode('紙垂',scene);f.parent=cordRoot;f.scaling.y=.69;f.position.set(x,sag(x),0);streamers.push(f);
+ for(let j=0;j<4;j++){let o=box('紙',V(j*.027,-.096-j*.083,-.01*j),V(.111,.123,.012),silk,f,false);o.rotation.z=-.38}
+}
+for(let side of [-1,1]){
+ const x=3.68*side;
+ box('根巻',V(x,.46,rackZ),V(.31,.42,.3),black);
+ for(let y of [.37,.51,3.62])sprig(amber,x,y,-.81,.072,.072,.049);
+ for(let k=0;k<2;k++){
+ const pts=Array.from({length:45},(_,i)=>V(side*(3.2+i*.025),4.17+.15*(i/44)**3+.075*k,rackZ));
+ tube(pts,.084,k?black:mats.red)
+ }
+ const lx=side*3.27;
+ rod('吊金具',V(lx,3.89,-.65),V(lx,3.44,-.65),.029,black);
+ ell('提灯',V(lx,3.18,-.65),V(.425,.567,.425),scarlet);
+ for(let i=-5;i<=5;i++)torus('竹骨',V(lx,3.18+i*.044,-.65),.423*Math.sqrt(1-(i*.154)**2),.012,mats.redDark,null,false);
+ for(let h of [2.92,3.44])cyl('漆輪',V(lx,h,-.65),.261,.071,black);
+ flowers(lx,3.18,-.881,.106,silk);
+ const X=side*4.19,Z=3.92;
+ for(let [h,w,d] of [[.13,.82,.25],[.32,.62,.14],[.81,.31,.88],[1.29,.72,.19],[1.41,.91,.10],[1.96,1.02,.10]])box('石灯籠',V(X,h,Z),V(w,d,w),rock);
+ box('灯火',V(X,1.68,Z),V(.48,.46,.48),fire);
+ for(let a of [-1,1])for(let b of [-1,1])box('火袋',V(X+a*.26,1.68,Z+b*.26),V(.072,.47,.072),rock);
+ cyl('笠',V(X,2.14,Z),1.51,.32,rock,null,.33,4).rotation.y=Math.PI/4;
+ ell('宝珠',V(X,2.39,Z),V(.26,.28,.26),rock);
+ for(let i=0;i<10;i++){
+ let u=side*(2.87+i*.81);
+ sprig(rock,u,.38,8,.18,.79,.2,0,0,0,'box');sprig(silk,u,.82,8,.23,.065,.23,0,0,0,'box');
+ }
+ box('玉垣',V(6.5*side,.59,8),V(7.4,.13,.156),rock);
+ for(let i=0;i<3;i++){
+ let u=side*(5.1+i*1.72),z=6+R()*1.6;
+ rod('黒松',V(u,0,z),V(u+.33,2.6,z),.19,mats.wood);
+ for(let j=0;j<13;j++){
+ let a=j*2.4,r=1.2-j*.072,y=1+j*.145;
+ let p=V(u+.22+Math.sin(a)*r,y,z+Math.cos(a)*r);
+ rod('松枝',V(u+.18,y-.42,z),p,.075,mats.wood);
+ sprig(pine,p.x,p.y,p.z,1.44,.44,1.09);
+ sprig(jade,p.x,p.y+.11,p.z,1.27,.34,.92);
+ sprig(silk,p.x,p.y+.23,p.z,1.01,.165,.71)
+ }}
+}
+const paving=mat('石畳','#ffffff',.01);
+paving.diffuseTexture=painting('敷石',1024,1024,(c,w,h)=>{
+ c.fillStyle='#63594b';c.fillRect(0,0,w,h);
+ for(let j=0;j<8;j++)for(let i=-1;i<=4;i++){
+ let x=i*256+(j%2)*128,y=j*128;
+ c.fillStyle='#f0dcc5';c.beginPath();c.roundRect(x+2,y+2,252,124,5);c.fill();
+ c.fillStyle=['#aa9989','#afa193','#b7ab9d','#b3a699'][R()*4|0];c.fillRect(x+3,y+4,250,121)
+ }
+ for(let j=0;j<64000;j++){c.fillStyle=j%2?'#fff7e832':'#38261521';c.fillRect(R()*w,R()*h,R()*3,1.4)}
+});paving.diffuseTexture.wrapV=B.Texture.WRAP_ADDRESSMODE;paving.diffuseTexture.vScale=3;
+const path=put(B.MeshBuilder.CreateGround('参道',{width:5.8,height:18},scene),V(0,.031,2),paving,null,false);path.receiveShadows=true;
+for(let side of [-1,1]){
+ box('縁石',V(side*2.99,.042,2),V(.18,.095,18),rock);
+ for(let j=0;j<2200;j++)sprig(j%4?silk:rock,side*(3.1+R()*4),.012,R()*15-5,.08+R()*.135,.066,.126,0,R()*6)
+}
+for(let i=0;i<152;i++)sprig(i%3?pink:plumRed,(R()-.5)*8,.047,R()*9-4,.087,.016,.053,0,R()*6)
+for(let {m,type,data} of batches.values()){
+ let mesh=type==='box'?B.MeshBuilder.CreateBox('細工',{},scene):type==='needle'?B.MeshBuilder.CreateCylinder('松葉',{diameterTop:0,diameterBottom:1,height:1,tessellation:4},scene):B.MeshBuilder.CreateSphere('庭',{segments:5},scene);
+ put(mesh,V(),m,null,false);mesh.thinInstanceSetBuffer('matrix',new Float32Array(data),16);mesh.receiveShadows=true
+}
+for(let i=0;i<19;i++)hanging.push(ell('花吹雪',V(),V(.085,.018,.052),i%3?pink:plumRed,null,5,false));
+function gardenStep(dt,t,age){
+ const wave=Math.exp(-age*3.2)*Math.sin(age*19);
+ cordRoot.rotation.x=.19*wave;
+ streamers.forEach((q,i)=>{q.rotation.x=.15*Math.sin(t*2.1+i)+wave*.6;q.rotation.z=.13*Math.cos(1.6*t+i*.45)+wave*.22});
+ hanging.forEach((o,i)=>{o.position.set(5*Math.sin(22*i)+.51*Math.sin(t*1.3+i),5.4-((t*(.32+i*.017)+i*1.17)%5.5),3*Math.cos(i*73));o.rotation.set(t*2+i,t*1.3,i+t)})
+}
+// Thin lacquer grain and a small torii at the edge of the grove.
+const timber=mat('朱塗り','#ffffff',.14);
+timber.diffuseTexture=painting('木目',256,512,(c,w,h)=>{
+ c.fillStyle='#aa2412';c.fillRect(0,0,w,h);
+ for(let i=0;i<122;i++){
+ const x=R()*w;c.beginPath();for(let y=0;y<=512;y+=8)c.lineTo(x+4*Math.sin(y*.028+x*.018)+R(),y);
+ c.strokeStyle=i%3?'#ff944c35':'#42100a55';c.lineWidth=R()*2;c.stroke()
+ }});
+scene.meshes.filter(o=>o.name==='pillar').forEach(o=>o.material=timber);
+for(let side of [-1,1])cyl('鳥居',V(10.8+side*1.13,1.62,10),.235,3.24,timber);
+for(let [y,w,m] of [[2.53,3.25,timber],[3.14,3.56,timber],[3.3,3.87,black]])box('笠木',V(10.8,y,10),V(w,.173,.32),m);
+const dust=Array.from({length:18},()=>{let o=ell('足元',V(),V(.04,.04,.04),silk,null,4,false);o.setEnabled(false);return o});
+function footDust(t){
+ const running=phase==='run',landing=phase==='celebrate'&&balls.every(b=>b.broken)&&(clock>1&&clock<1.24||clock>2.09&&clock<2.33);
+ dust.forEach((o,i)=>{
+ const u=(t*3+i*.618)%1;
+ if(!running&&!landing){o.setEnabled(false);return}
+ o.setEnabled(true);const dx=Math.sin(i*63)*(.28+.45*u),dz=.27+u*.61;
+ o.position.set(sheep.position.x+ram.root.position.x*size+dx+Math.sin(yaw)*dz,.05+.19*Math.sin(u*Math.PI),sheep.position.z+ram.root.position.z*size+Math.cos(yaw)*dz);
+ o.scaling.setAll(.04*(1-u))
+ })
+}
+
 // Sheep SDF, fleece, rig and IK adapted from Babylon.js Playground
 // https://playground.babylonjs.com/#3SLHL1#1 (original #3SLHL1)
 // https://scrapbox.io/babylonjs/ヒツジ
@@ -1808,7 +1955,7 @@ function makeMotion(route) {
 
   // 足先（蹄の先）の位置と蹄の傾き → 蹄・繋（つなぎ）・球節
   function footPose(L, g) {
-    const [x, z] = toRoot(L.plant[0], L.plant[1]), yaw = wrapPi(L.yaw - root.yaw), r = st.run, a = Math.max(L.moveAmp, L.swing >= 0 ? 0.35 : 0);
+    let [x, z] = toRoot(L.plant[0], L.plant[1]); const yaw = wrapPi(L.yaw - root.yaw), r = st.run, a = Math.max(L.moveAmp, L.swing >= 0 ? 0.35 : 0);
     let y = 0, beta = 0, fold = 0, load = 0;
     if (L.swing >= 0) {
       const s = L.swing, up = Math.pow(Math.sin(Math.PI * Math.pow(s, 0.82)), 1.35);
@@ -1819,6 +1966,14 @@ function makeMotion(route) {
       const p = L.p;
       load = Math.sin(Math.PI * clamp(p)) ** 1.2 * mix(0.35 + 0.65 * a, 1.7, r);
       beta = mix(0.55, 0.7, r) * ease(0.7, 1, p) ** 1.4 * a;
+    }
+    if(st.leap){
+      const j=st.leap,k=L.front?j.front:j.hind;
+      y+=k*(L.front?.116:.103)+(!L.front?j.kick*.086:0);
+      z+=L.front?-.061*k+.072*j.reach:-.198*j.kick+.043*k;
+      x+=L.s*.027*k;
+      beta+=(L.front?1.06:.62)*k;
+      fold+=k*.9;
     }
     const F = mat.mul(mat.about(L.toe, AX, beta), mat.mul(mat.about(L.toe, AY, yaw), mat.move(x - L.toe[0], y, z - L.toe[2])));
     const C = mat.at(F, L.coffin), pas = beta * 0.62 - 0.2 * load - 0.05 + fold * 0.25; // 繋の傾き：体重が乗ると沈み、返すと起きる
@@ -1872,10 +2027,10 @@ function makeMotion(route) {
     const breath = Math.sin(st.breathPhase) + 0.13 * Math.sin(2 * st.breathPhase + 0.8);
     // ---- 胴 ----
     const up = (st.load||0) + w * (0.004 * c1(2, 0.18) - 0.011) + r * (0.034 * c1(1, 0.9) - 0.012) - 0.03 * gz + 0.004 * breath * (1 - a);
-    const pitch = w * 0.02 * -c1(2, 0.0675) + r * 0.1 * -c1(1, 0.2) + 0.075 * gz, roll = w * 0.028 * c1(1, 0.07) + r * 0.015 * c1(1, 0.3), sway = w * 0.009 * c1(1, 0.32) + 0.004 * Math.sin(t * 0.5) * idle;
+    const pitch = (st.leap?.pitch||0)+ w * 0.02 * -c1(2, 0.0675) + r * 0.1 * -c1(1, 0.2) + 0.075 * gz, roll = (st.leap?.roll||0)+w * 0.028 * c1(1, 0.07) + r * 0.015 * c1(1, 0.3), sway = w * 0.009 * c1(1, 0.32) + 0.004 * Math.sin(t * 0.5) * idle;
     const lean = clamp((-0.6 * st.turn * st.speed) / 9.8, -0.2, 0.2), C = [0, 0.55, mix(0, -0.18, gz)];
     const T = mat.mul(mat.about(C, AX, pitch), mat.mul(mat.about(C, AZ, roll + lean), mat.move(sway, up, 0)));
-    const flex = r * 0.15 * c1(1, 0.93), yawB = w * 0.035 * c1(1, 0.05);
+    const flex = (st.leap?.kick||0)*.115+r * 0.15 * c1(1, 0.93), yawB = w * 0.035 * c1(1, 0.05);
     const chest = mat.mul(mat.about([0, 0.6, 0.02], AX, flex * 0.35), mat.mul(mat.about([0, 0.6, 0.0], AY, yawB), T));
     const pelvis = mat.mul(mat.about([0, 0.615, -0.17], AX, -flex), mat.mul(mat.about([0, 0.61, -0.15], AY, -yawB * 1.2), mat.mul(mat.about([0, 0.6, -0.2], AZ, w * 0.03 * c1(1, 0.57)), T)));
     const swell = 1 + 0.017 * breath * (1 + r); // 呼吸で胸がふくらむ
@@ -1918,7 +2073,7 @@ function makeMotion(route) {
     M[BONE.jaw] = mat.mul(mat.about(REST.jaw, AX, open), mat.mul(mat.move(side, 0, 0), HM));
     for (const [n, s] of [["earL", -1], ["earR", 1]]) {
       const b = [s * REST.ear[0], REST.ear[1], REST.ear[2]], fl = Math.pow(Math.max(0, Math.sin(t * 1.15 + s * 1.9)), 40) + 0.6 * Math.pow(Math.max(0, Math.sin(t * 0.71 + s)), 60);
-      const back = 0.12 * a + 0.5 * r + 0.18 * gz + 0.4 * fl, drop = 0.07 * Math.sin(t * 0.9 + s) + 0.09 * s * glance + 0.12 * r + 0.1 * gz + 0.05 * w * c1(2, 0.2) - 0.5 * fl * Math.sin(t * 28);
+      const back = 0.12 * a + 0.5 * r + 0.18 * gz + 0.4 * fl, drop = (st.leap?.ears||0)+0.07 * Math.sin(t * 0.9 + s) + 0.09 * s * glance + 0.12 * r + 0.1 * gz + 0.05 * w * c1(2, 0.2) - 0.5 * fl * Math.sin(t * 28);
       M[BONE[n]] = mat.mul(mat.mul(mat.about(b, AZ, -s * drop), mat.about(b, AY, s * back)), HM);
     }
     // まぶたはすばやく閉じ、ややゆっくり開く。左耳・右耳の動きとは異なる周期。
@@ -2336,12 +2491,12 @@ function decorate(root,i){
 }
 for(let side of [-1,1]){
  for(let y of [.62,3.56,3.68])box('飾金具',V(side*3.68,y,rackZ),V(.28,.047,.29),gilt,null,false);
- for(let y of [.17,.22,.37])torus('しめ縄',V(4.45*side,y,-.15),.73,.039,gilt,null,false)
+ 
 }
 
 const highlight=mat('selected','#fff2ad',.5,'#f9aa30');
-for(let i=0;i<3;i++){const x=(i-1)*2.36,pivot=new B.TransformNode('suspension '+i,scene);pivot.position=V(x,topY,rackZ);const rope=rod('hanging cord',V(0,0,0),V(0,-len+radius,0),.045,mats.rope,pivot);
-const root=new B.TransformNode('ball '+i,scene);root.parent=pivot;root.position=V(0,-len,0);
+for(let i=0;i<3;i++){const x=(i-1)*2.36,pivot=new B.TransformNode('suspension '+i,scene);pivot.position=V(x,topY,rackZ);const rope=rod('hanging cord',V(0,0,0),V(0,-len+radius,0),.028,silk,pivot);
+twine(pivot,len-radius);const root=new B.TransformNode('ball '+i,scene);root.parent=pivot;root.position=V(0,-len,0);
 const sphere=ell('福玉 '+i,V(),V(radius*2,radius*2,radius*2),lacquers[i],root,48);sphere.isPickable=true;sphere.metadata={ball:i};
 const band1=torus('embossed horizontal trim',V(),radius*2.006,.038,mats.goldLight,root);const band2=torus('embossed vertical trim',V(),radius*2.006,.038,mats.goldLight,root);band2.rotation.z=Math.PI/2;
 const emblem=put(B.MeshBuilder.CreatePlane('福 emblem',{size:.77},scene),V(0,0,-radius-.013),labelMat,root,false);decorate(root,i);emblem.isPickable=true;emblem.metadata={ball:i};
@@ -2386,7 +2541,7 @@ function choose(i){
  $('#prompt').textContent='ひつじが福玉に向かっています…';
  buttons.forEach(b=>b.disabled=true);canvas.style.cursor='default'
 }
-function impact(center){if(selected.broken)return;selected.broken=true;selected.root.setEnabled(false);selected.vel=-1.1;selected.angle=.035;hitAt=center.clone();const dir=V(-Math.sin(heading),0,-Math.cos(heading));shellPieces(center,dir);burst(center);paper=paperCard(selected.fortune,center.clone());phase='recoil';clock=0;hitTime=total;$('#prompt').textContent='福玉が割れました！';}
+function impact(center){if(selected.broken)return;selected.broken=true;selected.cut=total;for(const other of balls)if(!other.broken)other.vel+=.42/(1+Math.abs(other.x-selected.x)*.3);selected.root.setEnabled(false);selected.vel=-1.1;selected.angle=.035;hitAt=center.clone();const dir=V(-Math.sin(heading),0,-Math.cos(heading));shellPieces(center,dir);burst(center);paper=paperCard(selected.fortune,center.clone());phase='recoil';clock=0;hitTime=total;$('#prompt').textContent='福玉が割れました！';}
 function reveal(){if(revealed)return;revealed=true;const f=selected.fortune;$('#fortune .rank').textContent=f.rank;$('#fortune .rank').style.color=f.color;$('#fortune .message').textContent=f.message;$('#fortune').classList.add('show');const done=balls.every(b=>b.broken);
  buttons.forEach((b,i)=>{
    b.disabled=balls[i].broken;
@@ -2399,8 +2554,8 @@ scene.onPointerObservable.add(e=>{if(e.type===B.PointerEventTypes.POINTERMOVE&&p
 document.querySelectorAll('[data-ball]').forEach(b=>b.onclick=()=>choose(+b.dataset.ball));$('#reset').onclick=()=>location.reload();
 window.addEventListener('keydown',e=>{if(['1','2','3'].includes(e.key))choose(+e.key-1);if(e.key==='Escape'&&revealed)location.reload()});
 scene.onBeforeRenderObservable.add(()=>{
- const dt=Math.min(.08,engine.getDeltaTime()/1000||.016);clock+=dt;total+=dt;
- for(const b of balls){const natural=b.broken?0:Math.sin(total*1.7+b.x)*.018; b.vel+=( -7*(b.angle-natural)-1.45*b.vel)*dt;b.angle+=b.vel*dt;b.pivot.rotation.x=b.angle;}
+ const dt=Math.min(.08,engine.getDeltaTime()/1000||.016);clock+=dt;total+=dt;footDust(total);gardenStep(dt,total,selected?.broken?total-hitTime:10);
+ for(const b of balls){if(b.broken)b.pivot.scaling.y=1-.956*ease((total-b.cut)/.42);const natural=b.broken?0:Math.sin(total*1.7+b.x)*.018; b.vel+=( -7*(b.angle-natural)-1.45*b.vel)*dt;b.angle+=b.vel*dt;b.pivot.rotation.x=b.angle;}
  if(phase==='idle'||phase==='done')pose(dt,0,0,0,0,.07*Math.sin(total*1.7));
  else if(phase==='aim'){
   const t=clamp(clock/duration,0,1),u=ease((t-.1)/.82),k=ease((t-.5)/.5);
@@ -2422,15 +2577,34 @@ scene.onBeforeRenderObservable.add(()=>{
   pose(dt,-.80*Math.sin(w*Math.PI),lastGait*(1-ease(clock/.24)),hitBend*(1-u),-.047*Math.sin(Math.PI*w));
   if(clock>.78){phase='celebrate';clock=0;reveal()}
  }else if(phase==='celebrate'){
-  const t=clock,hop=selected.fortune.rank==='未吉'&&t<1.22?Math.max(0,Math.sin((t%.61)/.61*Math.PI)):0;
-  sheep.position.y=start.y+.36*hop*hop;
-  pose(dt,0,0,.15*hop,0,-heading*.30*Math.sin(Math.PI*clamp(t/1.22,0,1)));
-  if(t>=(selected.fortune.rank==='未吉'?1.22:.15)){
+  const finale=balls.every(b=>b.broken),special=selected.fortune.rank==='未吉';
+  const t=clock, duration=finale?2.34:special?1.04:.18;
+  if(finale||special){
+   // Two different bounds. Load the hindquarters, gather the forelegs,
+   // then extend the forelegs just before the hooves meet the ground.
+   const second=finale&&t>=1.24, q=second?t-1.24:t;
+   const power=finale?(second?.64:1):.53, flight=.727*Math.sqrt(power);
+   const u=clamp((q-.245)/flight,0,1), air=4*u*(1-u);
+   const pulse=(x,a,b,c)=>ease((x-a)/(b-a))*(1-ease((x-b)/(c-b)));
+   const crouch=pulse(q,0,.157,.245), land=pulse(q,.245+flight-.045,.245+flight+.055,.245+flight+.23);
+   const kick=power*pulse(u,.28,.62,.99),side=(second?-1:1)*(heading>0?1:-1);
+   const front=power*pulse(q,.18,.245+.32*flight,.245+.86*flight);
+   const hind=power*pulse(q,.245,.245+.56*flight,.245+flight+.049);
+   const reach=power*pulse(u,.53,.85,1);
+   ram.motion.state.leap={front,hind,kick,reach,pitch:-.145*front+.15*kick+.065*land,roll:side*.13*kick,ears:.31*front-.26*kick+.19*land};
+   sheep.position.y=start.y+4.905*flight*flight*air/4;
+   sheep.position.x=start.x+(finale?side*.29*air:0);
+   if(finale)yaw=heading+side*.37*air;
+   pose(dt,0,0,.19*crouch+.18*kick+.15*land-.055*front,-power*(.063*crouch+.053*land),-.25*heading*air);
+   ram.motion.state.leap=null;
+  }else pose(dt);
+  if(t>=duration){
+   sheep.position.copyFrom(start);yaw=heading;
    phase=balls.every(b=>b.broken)?'done':'idle';
    if(queued>=0){const i=queued;queued=-1;choose(i)}
   }
  }
- if(paper){let t=total-hitTime;paper.position.copyFrom(hitAt.add(V(0,.30+1.05*ease(t/.9)+.05*Math.sin(t*3),-.10-.36*ease(t/.9))));paper.scaling.setAll(.25+.75*ease(t/.7));paper.rotation.z=.15*Math.sin(t*4)*Math.exp(-t)}
+ if(paper){let t=total-hitTime;if(balls.every(b=>b.broken))paper.setEnabled(t<.92);paper.position.copyFrom(hitAt.add(V(0,.30+1.05*ease(t/.9)+.05*Math.sin(t*3),-.10-.36*ease(t/.9))));paper.scaling.setAll(.25+.75*ease(t/.7));paper.rotation.z=.15*Math.sin(t*4)*Math.exp(-t)}
  for(const o of fallback){o.v.y-=9.81*dt;o.mesh.position.addInPlace(o.v.scale(dt));o.mesh.rotationQuaternion=o.q=B.Quaternion.RotationYawPitchRoll(o.w.y*dt,o.w.x*dt,o.w.z*dt).multiply(o.q);if(o.mesh.position.y<.15){o.mesh.position.y=.15;if(o.v.y<-.4)o.v.y*=-.32;else o.v.y=0;o.v.x*=.86;o.v.z*=.86;o.w.scaleInPlace(.88)}}
  for(const o of confetti){o.v.y-=4.4*dt;o.v.scaleInPlace(1-.9*dt);o.m.position.addInPlace(o.v.scale(dt));o.m.rotation.addInPlace(o.r.scale(dt));if(o.m.position.y<.05){o.m.position.y=.05;o.v.setAll(0);o.r.setAll(0)}}
 });
