@@ -238,6 +238,14 @@ for(let side of [-1,1]){
  for(let j=0;j<2200;j++)sprig(j%4?silk:rock,side*(3.1+R()*4),.012,R()*15-5,.08+R()*.135,.066,.126,0,R()*6)
 }
 for(let i=0;i<152;i++)sprig(i%3?pink:plumRed,(R()-.5)*8,.047,R()*9-4,.087,.016,.053,0,R()*6)
+// The muzzle reaches forward and slightly left in the grazing pose.
+for(const side of [-1,1]){
+ for(let i=0;i<38;i++){
+  const x=side*(1.56+R()*.52),z=5.15+side*.74+(R()-.5)*1.36;
+  sprig(pine,x,.067,z,.39,.133,.34);
+  for(let k=0;k<10;k++)sprig(k%3?jade:bamboo,x+R()*.19-.09,.143,z+R()*.22-.11,.039,.16+R()*.18,.032,R()-.5,R()*TAU,R()-.5,'needle');
+ }
+}
 for(let {m,type,data} of batches.values()){
  let mesh=type==='box'?B.MeshBuilder.CreateBox('細工',{},scene):type==='needle'?B.MeshBuilder.CreateCylinder('松葉',{diameterTop:0,diameterBottom:1,height:1,tessellation:4},scene):B.MeshBuilder.CreateSphere('庭',{segments:5},scene);
  put(mesh,V(),m,null,false);mesh.thinInstanceSetBuffer('matrix',new Float32Array(data),16);mesh.receiveShadows=true
@@ -262,7 +270,7 @@ for(let side of [-1,1])cyl('鳥居',V(10.8+side*1.13,1.62,10),.235,3.24,timber);
 for(let [y,w,m] of [[2.53,3.25,timber],[3.14,3.56,timber],[3.3,3.87,black]])box('笠木',V(10.8,y,10),V(w,.173,.32),m);
 const dust=Array.from({length:18},()=>{let o=ell('足元',V(),V(.04,.04,.04),silk,null,4,false);o.setEnabled(false);return o});
 function footDust(t){
- const running=phase==='run',landing=phase==='celebrate'&&balls.every(b=>b.broken)&&(clock>1&&clock<1.24||clock>2.09&&clock<2.33);
+ const running=phase==='run'||task?.kind==='lap'&&ram.motion.state.speed>.7,landing=phase==='celebrate'&&balls.every(b=>b.broken)&&(clock>1&&clock<1.24||clock>2.09&&clock<2.33);
  dust.forEach((o,i)=>{
  const u=(t*3+i*.618)%1;
  if(!running&&!landing){o.setEnabled(false);return}
@@ -1967,6 +1975,11 @@ function makeMotion(route) {
       load = Math.sin(Math.PI * clamp(p)) ** 1.2 * mix(0.35 + 0.65 * a, 1.7, r);
       beta = mix(0.55, 0.7, r) * ease(0.7, 1, p) ** 1.4 * a;
     }
+    if(L.front&&L.s===1&&st.paw){
+      const q=st.paw, lift=Math.sin(Math.PI*q);
+      z+=.117*lift*Math.cos(Math.PI*q); y+=.078*lift*lift;
+      beta+=.61*lift;fold+=.7*lift;
+    }
     if(st.leap){
       const j=st.leap,k=L.front?j.front:j.hind;
       y+=k*(L.front?.116:.103)+(!L.front?j.kick*.086:0);
@@ -2062,7 +2075,7 @@ function makeMotion(route) {
       pos = mat.at(m, N);
     }
     // ---- 頭・下あご・耳・まぶた・目 ----
-    const H7 = NK[7], hp = .69*(st.ram||0) -0.72 * bend * (1 - 0.35 * r) - nod * 0.4 + (1.16 - turnTo(6)) * gz + 0.03 * Math.sin(t * 0.63) * idle, hy = lookY * 0.55 - yawB * 0.8 + sweep * 0.5, hr = 0.05 * Math.sin(t * 0.37) * idle + 0.12 * gz * Math.sin(t * 0.9) - (roll + lean) * 0.7;
+    const H7 = NK[7], hp = .69*(st.ram||0) -0.72 * bend * (1 - 0.35 * r) - nod * 0.4 + (1.16 - turnTo(6)) * gz + 0.03 * Math.sin(t * 0.63) * idle, hy = lookY * 0.55 - yawB * 0.8 + sweep * 0.5, hr = (st.tilt||0)+0.05 * Math.sin(t * 0.37) * idle + 0.12 * gz * Math.sin(t * 0.9) - (roll + lean) * 0.7;
     const hl = mat.mul(mat.about([0, 0, 0], AZ, hr), mat.mul(mat.about([0, 0, 0], AX, hp), mat.about([0, 0, 0], AY, hy))), hrot = R.slice(); hrot[12] = hrot[13] = hrot[14] = 0;
     const HM = mat.mul(hl, hrot);
     for (let v = 0; v < 3; v++) HM[12 + v] = pos[v] - (H7[0] * HM[v] + H7[1] * HM[4 + v] + H7[2] * HM[8 + v]);
@@ -2134,7 +2147,7 @@ function makeMotion(route) {
       if (st.runRaw > 0.001 && st.speed >= GAIT_WALK_SPEED * 0.99) st.speed = g.speed; // 走りへの加速・減速は歩様の混ぜ具合に合わせる
       else st.speed = app(st.speed, v, v > st.speed ? 0.75 : 1);
       st.amp = ease(0, 1, st.speed / GAIT_WALK_SPEED);
-      st.grazeRaw = app(st.grazeRaw || 0, cmd.graze && !cmd.move && st.speed < 0.02 ? 1 : 0, 1 / 1.7);
+      st.grazeRaw = app(st.grazeRaw || 0, cmd.graze && !cmd.move && st.speed < 0.02 ? 1 : 0, cmd.graze?1/1.05:1/.57);
       st.graze = ease(0, 1, st.grazeRaw);
       st.ram=cmd.ram; st.load=cmd.load; st.aim=cmd.aim;
       st.runRaw=st.run=cmd.gallop;
@@ -2450,9 +2463,9 @@ let yaw=0,ox=0,oz=0,od=0;
 const route={at:d=>[ox-Math.sin(yaw)*(d-od),oz-Math.cos(yaw)*(d-od)],heading:()=>Math.PI+yaw};
 const ram=makeRam(B,scene,{quality:innerWidth<650?.34:.65,route,shadows:sh});
 ram.root.parent=sheep;
-function pose(dt,speed=0,gallop=0,bend=0,load=0,aim=0){
+function pose(dt,speed=0,gallop=0,bend=0,load=0,aim=0,graze=false){
  ox=ram.root.position.x;oz=ram.root.position.z;od=ram.motion.state.dist;
- ram.update(dt,{speed,gallop,ram:bend,load,aim,move:speed>0,run:gallop>.5});
+ ram.update(dt,{speed,gallop,ram:bend,load,aim,graze,move:speed>0,run:gallop>.5});
  const h=ram.forehead();
  return B.Vector3.TransformCoordinates(V(...h),ram.root.computeWorldMatrix(true));
 }
@@ -2526,6 +2539,62 @@ const buttons=Array.from(document.querySelectorAll('[data-ball]'));
 const distance=()=>Math.hypot(selected.x-start.x-size*ram.root.position.x,ballZ-start.z-size*ram.root.position.z);
 const bearing=()=>Math.atan2(start.x+size*ram.root.position.x-selected.x,start.z+size*ram.root.position.z-ballZ);
 let previousYaw=0,retreat=0,duration=0,first=true,queued=-1;
+// Local steering keeps the feet in world space even when a walk is interrupted.
+const angleDiff=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const here=()=>[start.x+size*ram.root.position.x,start.z+size*ram.root.position.z];
+let task=null,plan=[],lastSide=0;
+function stroll(done){
+ const [x]=here(),s=lastSide?-lastSide:x<0?1:-1;
+ lastSide=s;
+ if(done||Math.random()<.34)plan.push({kind:'walk',x:-s*1.2,z:4.6+Math.random()*1.5,pace:.63},{kind:'watch',time:1.6});
+ plan.push({kind:'walk',x:.71*s,z:5.15,pace:.46},{kind:'eat',side:s,time:3.5+Math.random()*1.5},
+ {kind:'walk',x:-.9*s,z:4.35+Math.random(),pace:.54},{kind:'watch',time:2+3*Math.random()});
+ if(done)plan.push({kind:'lap'});
+}
+function drive(dt,goal,pacing,bend=0,tilt=0,feed=false){
+ const delta=angleDiff(goal-yaw), step=(2.55+.42*pacing)*dt;
+ yaw+=clamp(delta,-step,step);
+ const speed=pacing*ease((1.24-Math.abs(delta))/1.04);
+ ram.motion.state.tilt=tilt;
+ pose(dt,speed,ease((speed-.63)/.74),bend,0,clamp(delta*.42,-.47,.47),feed);
+}
+function wander(dt){
+ if(!task){
+  if(!plan.length)stroll(phase==='done');
+  task=plan.shift();task.t=0;
+ }
+ const q=task,[x,z]=here();q.t+=dt;
+ if(q.kind==='watch'){
+  const p=ease(q.t/.5)*ease((q.time-q.t)/.5);
+  drive(dt,.25*Math.sin(q.t*1.8)*p,0,.04*p,.2*p*Math.sin(q.t*2.2));
+  if(q.t>=q.time)task=null;
+ }else if(q.kind==='eat'){
+  const goal=-q.side*Math.PI/2;
+  if(Math.abs(angleDiff(goal-yaw))>.05)q.t=0;
+  drive(dt,goal,0,0,0,q.t>.18&&q.t<q.time);
+  if(q.t>q.time+.77)task=null;
+ }else if(q.kind==='walk'){
+  const dx=q.x-x,dz=q.z-z,d=Math.hypot(dx,dz);
+  const pace=q.pace*Math.min(1,.18+q.t*2.1,.11+d*1.15);
+  drive(dt,Math.atan2(-dx,-dz),pace);
+  if(d<.047||q.t>9)task=null;
+ }else if(q.kind==='lap'){
+  // Approach the closest point of a circle, then follow its tangent.
+  const a=Math.atan2(z-5.55,x),r=Math.hypot(x,z-5.55);
+  if(!q.dir){
+   q.dir=Math.cos(a+yaw)>0?-1:1;
+   q.arc=0;q.prev=a;
+  }
+  q.arc+=angleDiff(a-q.prev)*q.dir;q.prev=a;
+  const next=a+q.dir*.49;
+  const goal=Math.atan2(x-1.98*Math.cos(next),z-5.55-1.98*Math.sin(next));
+  drive(dt,goal,1.29*ease(Math.min(q.t/.63,(TAU+.12-q.arc)/.65)),.035);
+  if(q.arc>TAU-.02||q.t>6.5)task=null;
+ }
+}
+plan=[{kind:'watch',time:2.25}];
+
+let liftTime=0,tiltFrom=0;
 function choose(i){
  if(!balls[i]||balls[i].broken)return;
  if(phase==='celebrate'&&queued<0){queued=i;buttons.forEach(b=>b.disabled=true);$('#prompt').textContent='次の福玉を選びました';return}
@@ -2534,9 +2603,12 @@ function choose(i){
  if(paper){paper.dispose(false,true);paper=null}
  $('#fortune').classList.remove('show');
  revealed=false;selected=balls[i];selected.halo.setEnabled(true);
- previousYaw=yaw;
- retreat=first?.37:clamp(4.45-distance(),0,1.5);
- duration=.62+.37*Math.abs(bearing()-yaw)+.35*retreat;
+ plan=[];task=null;
+ tiltFrom=ram.motion.state.tilt||0;
+ liftTime=(ram.motion.state.grazeRaw||0)*.59;
+ previousYaw=bearing()+angleDiff(yaw-bearing());
+ retreat=clamp(4.45-distance(),first?.3:0,1.65);
+ duration=.53+.39*Math.abs(bearing()-previousYaw)+.28*retreat;
  phase='aim';clock=0;
  $('#prompt').textContent='ひつじが福玉に向かっています…';
  buttons.forEach(b=>b.disabled=true);canvas.style.cursor='default'
@@ -2556,11 +2628,14 @@ window.addEventListener('keydown',e=>{if(['1','2','3'].includes(e.key))choose(+e
 scene.onBeforeRenderObservable.add(()=>{
  const dt=Math.min(.08,engine.getDeltaTime()/1000||.016);clock+=dt;total+=dt;footDust(total);gardenStep(dt,total,selected?.broken?total-hitTime:10);
  for(const b of balls){if(b.broken)b.pivot.scaling.y=1-.956*ease((total-b.cut)/.42);const natural=b.broken?0:Math.sin(total*1.7+b.x)*.018; b.vel+=( -7*(b.angle-natural)-1.45*b.vel)*dt;b.angle+=b.vel*dt;b.pivot.rotation.x=b.angle;}
- if(phase==='idle'||phase==='done')pose(dt,0,0,0,0,.07*Math.sin(total*1.7));
+ if(phase==='idle'||phase==='done')wander(dt);
  else if(phase==='aim'){
-  const t=clamp(clock/duration,0,1),u=ease((t-.1)/.82),k=ease((t-.5)/.5);
-  const backSpeed=-retreat*(ease(t/.84)-ease((clock-dt)/duration/.84))/(size*dt);
+  const t=clamp((clock-liftTime)/duration,0,1),u=ease(t/.74),k=ease((t-.5)/.5);
+  const back=q=>ease((q-.55)/.45);
+  const backSpeed=-retreat*(back(t)-back(t-dt/duration))/(size*dt);
   yaw=mix(previousYaw,bearing(),u);
+  ram.motion.state.tilt=tiltFrom*(1-ease(clock/.25));
+  ram.motion.state.paw=clamp((t-.34)/.45,0,1)%1;
   pose(dt,backSpeed,0,.2*k,-.044*k,clamp(bearing()-yaw,-.6,.6)*.6);
   if(t>=1){heading=bearing();phase='run';clock=0}
  }else if(phase==='run'){
@@ -2578,12 +2653,13 @@ scene.onBeforeRenderObservable.add(()=>{
   if(clock>.78){phase='celebrate';clock=0;reveal()}
  }else if(phase==='celebrate'){
   const finale=balls.every(b=>b.broken),special=selected.fortune.rank==='未吉';
-  const t=clock, duration=finale?2.34:special?1.04:.18;
-  if(finale||special){
+  const big=selected.fortune.rank==='大吉',double=finale||special;
+  const t=clock, duration=double?2.34:big?.2:.99;
+  if(double||!big){
    // Two different bounds. Load the hindquarters, gather the forelegs,
    // then extend the forelegs just before the hooves meet the ground.
-   const second=finale&&t>=1.24, q=second?t-1.24:t;
-   const power=finale?(second?.64:1):.53, flight=.727*Math.sqrt(power);
+   const second=double&&t>=1.24, q=second?t-1.24:t;
+   const power=double?(second?.64:1):.4, flight=.727*Math.sqrt(power);
    const u=clamp((q-.245)/flight,0,1), air=4*u*(1-u);
    const pulse=(x,a,b,c)=>ease((x-a)/(b-a))*(1-ease((x-b)/(c-b)));
    const crouch=pulse(q,0,.157,.245), land=pulse(q,.245+flight-.045,.245+flight+.055,.245+flight+.23);
@@ -2593,21 +2669,22 @@ scene.onBeforeRenderObservable.add(()=>{
    const reach=power*pulse(u,.53,.85,1);
    ram.motion.state.leap={front,hind,kick,reach,pitch:-.145*front+.15*kick+.065*land,roll:side*.13*kick,ears:.31*front-.26*kick+.19*land};
    sheep.position.y=start.y+4.905*flight*flight*air/4;
-   sheep.position.x=start.x+(finale?side*.29*air:0);
-   if(finale)yaw=heading+side*.37*air;
+   sheep.position.x=start.x+(double?side*.29*air:0);
+   if(double)yaw=heading+side*.37*air;
    pose(dt,0,0,.19*crouch+.18*kick+.15*land-.055*front,-power*(.063*crouch+.053*land),-.25*heading*air);
    ram.motion.state.leap=null;
   }else pose(dt);
   if(t>=duration){
    sheep.position.copyFrom(start);yaw=heading;
    phase=balls.every(b=>b.broken)?'done':'idle';
+   task=null;plan=finale||big?[{kind:'lap'},{kind:'watch',time:1.9}]:[{kind:'watch',time:1.65}];
    if(queued>=0){const i=queued;queued=-1;choose(i)}
   }
  }
- if(paper){let t=total-hitTime;if(balls.every(b=>b.broken))paper.setEnabled(t<.92);paper.position.copyFrom(hitAt.add(V(0,.30+1.05*ease(t/.9)+.05*Math.sin(t*3),-.10-.36*ease(t/.9))));paper.scaling.setAll(.25+.75*ease(t/.7));paper.rotation.z=.15*Math.sin(t*4)*Math.exp(-t)}
+ if(paper){let t=total-hitTime;paper.setEnabled(t<(balls.every(b=>b.broken)?.92:2.2));paper.position.copyFrom(hitAt.add(V(0,.30+1.05*ease(t/.9)+.05*Math.sin(t*3),-.10-.36*ease(t/.9))));paper.scaling.setAll(.25+.75*ease(t/.7));paper.rotation.z=.15*Math.sin(t*4)*Math.exp(-t)}
  for(const o of fallback){o.v.y-=9.81*dt;o.mesh.position.addInPlace(o.v.scale(dt));o.mesh.rotationQuaternion=o.q=B.Quaternion.RotationYawPitchRoll(o.w.y*dt,o.w.x*dt,o.w.z*dt).multiply(o.q);if(o.mesh.position.y<.15){o.mesh.position.y=.15;if(o.v.y<-.4)o.v.y*=-.32;else o.v.y=0;o.v.x*=.86;o.v.z*=.86;o.w.scaleInPlace(.88)}}
  for(const o of confetti){o.v.y-=4.4*dt;o.v.scaleInPlace(1-.9*dt);o.m.position.addInPlace(o.v.scale(dt));o.m.rotation.addInPlace(o.r.scale(dt));if(o.m.position.y<.05){o.m.position.y=.05;o.v.setAll(0);o.r.setAll(0)}}
 });
-engine.runRenderLoop(()=>scene.render());loading.classList.add('hidden');window.__demo={scene,balls,sheep,ram,choose,get phase(){return phase},get result(){return selected?.fortune.rank},havok};
+engine.runRenderLoop(()=>scene.render());loading.classList.add('hidden');window.__demo={scene,balls,sheep,ram,choose,get phase(){return phase},get activity(){return task?.kind},get result(){return selected?.fortune.rank},havok};
 })().catch(e=>{console.error(e);document.querySelector('#loading').textContent='起動できませんでした：'+e.message});
 </script></body></html>
